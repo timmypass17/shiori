@@ -9,6 +9,19 @@ import UIKit
 
 class MainTabBarController: UITabBarController {
 
+    let suwayomiClient: SuwayomiClient
+
+    init() {
+        let serverHost = Bundle.main.object(forInfoDictionaryKey: "SUWAYOMI_SERVER_HOST") as! String
+        let serverPort = Bundle.main.object(forInfoDictionaryKey: "SUWAYOMI_SERVER_PORT") as! String
+        suwayomiClient = SuwayomiClient(endpoint: URL(string: "http://\(serverHost):\(serverPort)/api/graphql/")!)
+        super.init(nibName: nil, bundle: nil)
+    }
+    
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+    
     override func viewDidLoad() {
         super.viewDidLoad()
         setupTabs()
@@ -16,11 +29,15 @@ class MainTabBarController: UITabBarController {
 
     private func setupTabs() {
         let libraryVC = LibraryViewController()
-        let browseVC = BrowseViewController()
+
+        let browseVC = BrowseViewController(
+            suwayomiClient: suwayomiClient,
+            viewControllers: [SourcesViewController(), ExtensionsViewController()]
+        )
 
         let libraryNav = UINavigationController(rootViewController: libraryVC)
         let browseNav = UINavigationController(rootViewController: browseVC)
-        
+
         libraryNav.tabBarItem = UITabBarItem(
             title: String(localized: "Library"),
             image: UIImage(systemName: "books.vertical"),

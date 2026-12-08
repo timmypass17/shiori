@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>SUWAYOMI_SERVER_HOST</key>
+	<string>$(SUWAYOMI_SERVER_HOST)</string>
+	<key>SUWAYOMI_SERVER_PORT</key>
+	<string>$(SUWAYOMI_SERVER_PORT)</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

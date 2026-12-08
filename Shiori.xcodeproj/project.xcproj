@@ -58,6 +58,9 @@
       "id": "329F9DC530C2375F00FA46B7",
       "product": "Products/Shiori.app",
       "product-type": "application",
+      "specialized-configurations": [
+        { "name": "Debug", "file": "Secrets.xcconfig" },
+      ],
       "build-phases": [
         "compile-sources",
         "frameworks",
