@@ -1,0 +1,209 @@
+//
+//  ExtensionStoreModels.swift
+//  Shiori
+//
+//  Created by Timmy Nguyen on 12/6/26.
+//
+
+import Foundation
+
+// nonisolated means the type isn't isolated to an actor.
+// nonisolated prevents types from inheriting the default MainActor isolation.
+// - Use nonisolated for types that don't require MainActor isolation, such as API models, DTOs, and pure data structures.
+// - no need to call await for accessing field
+
+nonisolated struct AddExtensionStoreVariables: Encodable {
+    let input: Input
+
+    struct Input: Encodable {
+        let indexUrl: String
+    }
+}
+
+nonisolated struct AddExtensionStoreData: Decodable {
+    let addExtensionStore: AddExtensionStorePayload
+}
+
+nonisolated struct AddExtensionStorePayload: Decodable {
+    let extensionStore: ExtensionStoreType
+}
+
+// e.g. Keiyoushi
+nonisolated struct ExtensionStoreType: Decodable {
+    let name: String
+    let indexUrl: String
+}
+
+nonisolated struct FetchExtensionsData: Decodable {
+    let fetchExtensions: FetchExtensionsPayload
+}
+
+nonisolated struct FetchExtensionsPayload: Decodable {
+    let extensionStores: [ExtensionStoreType]
+    let extensions: [ExtensionType]
+}
+
+// e.g. WeebCetnral, Mangadex
+nonisolated struct ExtensionType: Decodable {
+    let name: String
+    let lang: String
+    let versionName: String
+    let iconUrl: String
+    let isInstalled: Bool
+}
+
+nonisolated struct UpdateExtensionVariables: Encodable, Sendable {
+    let input: Input
+
+    struct Input: Encodable, Sendable {
+        let id: String
+        let patch: UpdateExtensionPatchInput
+    }
+
+    struct UpdateExtensionPatchInput: Encodable, Sendable {
+        let install: Bool?
+        let uninstall: Bool?
+        let update: Bool?
+
+        init(
+            install: Bool? = nil,
+            uninstall: Bool? = nil,
+            update: Bool? = nil
+        ) {
+            self.install = install
+            self.uninstall = uninstall
+            self.update = update
+        }
+    }
+}
+
+nonisolated struct UpdateExtensionData: Decodable {
+    let updateExtension: UpdateExtensionPayload
+}
+
+nonisolated struct UpdateExtensionPayload: Decodable {
+    let `extension`: ExtensionType
+}
+
+nonisolated struct SourcesVariables: Encodable {
+    let condition: SourceConditionInput
+
+    struct SourceConditionInput: Encodable {
+        let lang: String
+    }
+}
+
+protocol NodeList/*<Node>*/: Decodable {
+    associatedtype Node: Decodable
+    var nodes: [Node] { get }
+}
+
+nonisolated struct SourceNodeList: NodeList {
+    typealias Node = SourceType
+
+    let nodes: [SourceType]
+}
+
+nonisolated struct SourceType: Decodable {
+    let id: String
+    let name: String
+    let lang: String
+    let displayName: String
+}
+
+nonisolated struct SourcesData: Decodable {
+    let sources: SourceNodeList
+}
+
+enum FetchSourceMangaType: String, Encodable     {
+    case search = "SEARCH"
+    case popular = "POPULAR"
+    case latest = "LATEST"
+}
+
+nonisolated struct FetchSourceMangaVariables: Encodable {
+
+    let input: FetchSourceMangaInput
+
+    nonisolated struct FetchSourceMangaInput: Encodable {
+        let source: String
+        let type: FetchSourceMangaType
+        let page: Int
+    }
+}
+
+nonisolated struct FetchSourceMangaData: Decodable {
+    let fetchSourceManga: FetchSourceMangaPayload
+}
+
+nonisolated struct FetchSourceMangaPayload: Decodable {
+    let mangas: [MangaType]
+    let hasNextPage: Bool
+}
+
+nonisolated struct MangaType: Decodable {
+    let id: Int
+    let title: String
+    let author: String?
+    let artist: String?
+    let description: String?
+    let thumbnailUrl: String?
+    let url: String
+    let sourceId: String
+}
+
+nonisolated struct FetchMangaAndChaptersVariables: Encodable {
+    let input: FetchMangaAndChaptersInput
+
+    nonisolated struct FetchMangaAndChaptersInput: Encodable {
+        let id: Int
+        let fetchManga: Bool
+        let fetchChapters: Bool
+    }
+}
+
+nonisolated struct FetchMangaAndChapterData: Decodable {
+    let fetchMangaAndChapters: FetchMangaAndChaptersPayload
+}
+
+nonisolated struct FetchMangaAndChaptersPayload: Decodable {
+    let manga: MangaType
+    let chapters: [ChapterType]
+}
+
+nonisolated struct ChapterType: Decodable {
+    let id: Int
+}
+
+nonisolated struct MangaVariables: Encodable {
+    let id: Int
+}
+
+nonisolated struct MangaData: Decodable {
+    let manga: MangaType
+}
+
+nonisolated struct ExtensionStoreData: Decodable {
+    let extensionStores: ExtensionStoreNodeList
+}
+
+nonisolated struct ExtensionStoreNodeList: NodeList {
+    typealias Node = ExtensionStoreType
+    let nodes: [ExtensionStoreType]
+}
+
+nonisolated struct RemoveExtensionStoreVariables: Encodable {
+    let input: RemoveExtensionStoreInput
+
+    nonisolated struct RemoveExtensionStoreInput: Encodable {
+        let indexUrl: String
+    }
+}
+
+nonisolated struct RemoveExtensionStoreData: Decodable {
+    let removeExtensionStore: RemoveExtensionStorePayload
+}
+
+nonisolated struct RemoveExtensionStorePayload: Decodable {
+    let extensionStore: ExtensionStoreType
+}

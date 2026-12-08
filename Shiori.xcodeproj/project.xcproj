@@ -11,6 +11,7 @@
     ],
   },
   "files": [
+    { "path": "<PROJECT>/../shiori/Secrets.xcconfig" },
     {
       "kind": "folder",
       "path": "Shiori",
@@ -25,8 +26,21 @@
           ],
         },
       ],
+    }, {
+      "kind": "folder",
+      "path": "ShioriTests",
+      "target-membership": [
+        "ShioriTests",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "ShioriTests",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
     },
-    { "kind": "folder", "path": "ShioriTests", "target-membership": [ "ShioriTests" ] },
     { "kind": "folder", "path": "ShioriUITests", "target-membership": [ "ShioriUITests" ] },
     {
       "kind": "group",
@@ -58,11 +72,13 @@
         "DEVELOPMENT_TEAM": "8KHAQ7W8KV",
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "Shiori/Info.plist",
+        "INFOPLIST_KEY_CFBundleDisplayName": "",
+        "INFOPLIST_KEY_LSApplicationCategoryType": "",
         "INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents": "YES",
         "INFOPLIST_KEY_UILaunchStoryboardName": "LaunchScreen",
-        "INFOPLIST_KEY_UIMainStoryboardFile": "Main",
         "INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad": "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight",
         "INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone": "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight",
+        "IPHONEOS_DEPLOYMENT_TARGET": "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)",
         "LD_RUNPATH_SEARCH_PATHS": [
           "$(inherited)",
           "@executable_path/Frameworks",
@@ -84,6 +100,9 @@
       "product": "Products/ShioriTests.xctest",
       "product-type": "bundle.unit-test",
       "test-host-target": "Shiori",
+      "specialized-configurations": [
+        { "name": "Debug", "file": "Secrets.xcconfig" },
+      ],
       "dependencies": [
         "Shiori",
       ],
@@ -98,6 +117,7 @@
         "CURRENT_PROJECT_VERSION": "1",
         "DEVELOPMENT_TEAM": "8KHAQ7W8KV",
         "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_FILE": "ShioriTests/Info.plist",
         "IPHONEOS_DEPLOYMENT_TARGET": "27.2",
         "MARKETING_VERSION": "1.0",
         "PRODUCT_BUNDLE_IDENTIFIER": "timmynguyen.ShioriTests",
