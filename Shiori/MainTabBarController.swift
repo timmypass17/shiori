@@ -32,7 +32,10 @@ class MainTabBarController: UITabBarController {
 
         let browseVC = BrowseViewController(
             suwayomiClient: suwayomiClient,
-            viewControllers: [SourcesViewController(), ExtensionsViewController()]
+            viewControllers: [
+                SourcesViewController(suwayomiClient: suwayomiClient),
+                ExtensionsViewController(suwayomiClient: suwayomiClient)
+            ]
         )
 
         let libraryNav = UINavigationController(rootViewController: libraryVC)

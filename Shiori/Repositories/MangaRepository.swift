@@ -24,6 +24,7 @@ class SuwayomiMangaRepository: MangaRepository {
         self.client = client
     }
 
+    // source is source's id
     func fetchSourceManga(source: String, type: FetchSourceMangaType, page: Int) async throws -> FetchSourceMangaPayload {
         let response = try await client.send(
             query: Mutation.fetchSourceManga,

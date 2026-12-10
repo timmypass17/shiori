@@ -43,6 +43,7 @@ struct ShioriTests {
         let extensions: [ExtensionType] = try await suwayomiClient.fetchExtensions()
         #expect(!extensions.isEmpty)
         #expect(extensions.contains { $0.name == "Weeb Central"})
+        print(extensions)
     }
 
     @Test func installExtensionTest() async throws {

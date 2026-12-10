@@ -72,12 +72,12 @@ class ExtensionStoresViewController: UIViewController {
     private func showAddExtensionStoreAlert() {
         let alert = UIAlertController(
             title: "Add Extension Store",
-            message: "Enter the extension repository URL.",
+            message: "Enter the store index URL.",
             preferredStyle: .alert
         )
 
         alert.addTextField { textField in
-            textField.placeholder = "Repository URL"
+            textField.placeholder = "e.g. */index.pb"
             textField.keyboardType = .URL
             textField.autocapitalizationType = .none
             textField.autocorrectionType = .no

@@ -44,7 +44,7 @@ nonisolated struct FetchExtensionsPayload: Decodable {
 }
 
 // e.g. WeebCetnral, Mangadex
-nonisolated struct ExtensionType: Decodable {
+nonisolated struct ExtensionType: Decodable, Hashable {
     let name: String
     let lang: String
     let versionName: String
@@ -104,11 +104,12 @@ nonisolated struct SourceNodeList: NodeList {
     let nodes: [SourceType]
 }
 
-nonisolated struct SourceType: Decodable {
+nonisolated struct SourceType: Decodable, Hashable {
     let id: String
     let name: String
     let lang: String
     let displayName: String
+    let iconUrl: String
 }
 
 nonisolated struct SourcesData: Decodable {
@@ -141,7 +142,7 @@ nonisolated struct FetchSourceMangaPayload: Decodable {
     let hasNextPage: Bool
 }
 
-nonisolated struct MangaType: Decodable {
+nonisolated struct MangaType: Decodable, Hashable {
     let id: Int
     let title: String
     let author: String?
@@ -206,4 +207,14 @@ nonisolated struct RemoveExtensionStoreData: Decodable {
 
 nonisolated struct RemoveExtensionStorePayload: Decodable {
     let extensionStore: ExtensionStoreType
+}
+
+
+nonisolated struct ExtensionsData: Decodable {
+    let extensions: ExtensionsPayload
+}
+
+nonisolated struct ExtensionsPayload: NodeList {
+    typealias Node = ExtensionType
+    let nodes: [ExtensionType]
 }

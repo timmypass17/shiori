@@ -8,7 +8,7 @@
 import Foundation
 
 protocol SourceRepository: AnyObject {
-    func getSources() async throws -> SourceNodeList
+    func getSources() async throws -> [SourceType]
 }
 
 class SuwayomiSourceRepository: SourceRepository {
@@ -19,7 +19,7 @@ class SuwayomiSourceRepository: SourceRepository {
         self.client = client
     }
 
-    func getSources() async throws -> SourceNodeList {
+    func getSources() async throws -> [SourceType] {
         let response = try await client.send(
             query: Query.sources,
             variables: SourcesVariables(
@@ -28,6 +28,6 @@ class SuwayomiSourceRepository: SourceRepository {
             as: SourcesData.self
         )
 
-        return response.sources
+        return response.sources.nodes
     }
 }

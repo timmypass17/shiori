@@ -8,7 +8,8 @@
 import Foundation
 
 protocol ExtensionRepository: AnyObject {
-    func fetchExtensions() async throws -> [ExtensionType]
+    func getExtensions() async throws -> [ExtensionType]    // read locally stored data in Suwayomi's databse
+    func fetchExtensions() async throws -> [ExtensionType]  // refreshes remote data (more expensive)
     func installExtension(pkgName: String) async throws -> ExtensionType
     func updateExtension(pkgName: String) async throws -> ExtensionType
     func uninstallExtension(pkgName: String) async throws -> ExtensionType
@@ -20,6 +21,16 @@ class SuwayomiExtensionRepository: ExtensionRepository {
 
     init(client: GraphQLClient) {
         self.client = client
+    }
+
+    func getExtensions() async throws -> [ExtensionType] {
+        let response = try await client.send(
+            query: Query.extensions,
+            variables: [:] as? String,
+            as: ExtensionsData.self
+        )
+
+        return response.extensions.nodes
     }
 
     // Downloads the extension catalog from configured repositories and updates the extension records in the database

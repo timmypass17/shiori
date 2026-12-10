@@ -23,6 +23,13 @@ final class SuwayomiClient {
     let sourceRepository: SourceRepository
     let mangaRepository: MangaRepository
 
+    let serverHost = Bundle.main.object(forInfoDictionaryKey: "SUWAYOMI_SERVER_HOST") as! String
+    let serverPort = Bundle.main.object(forInfoDictionaryKey: "SUWAYOMI_SERVER_PORT") as! String
+
+    var baseUrl: String {
+        return "http://\(serverHost):\(serverPort)"
+    }
+
     init(endpoint: URL) {
         let graphQLClient = GraphQLClient(endpoint: endpoint)
 
@@ -44,6 +51,10 @@ final class SuwayomiClient {
         return try await extensionStoreRepository.removeExtensionStore(indexUrl: indexUrl)
     }
 
+    func getExtensions() async throws -> [ExtensionType] {
+        return try await extensionRepository.getExtensions()
+    }
+
     func fetchExtensions() async throws -> [ExtensionType] {
         return try await extensionRepository.fetchExtensions()
     }
@@ -52,7 +63,7 @@ final class SuwayomiClient {
         return try await extensionRepository.installExtension(pkgName: pkgName)
     }
 
-    func getSources() async throws -> SourceNodeList {
+    func getSources() async throws -> [SourceType] {
         return try await sourceRepository.getSources()
     }
 

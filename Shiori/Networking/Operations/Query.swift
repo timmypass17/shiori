@@ -17,6 +17,7 @@ enum Query {
                     name
                     lang
                     displayName
+                    iconUrl
                 }
             }
         }
@@ -51,5 +52,22 @@ enum Query {
                 }
             }
         }
+    """
+
+    static let extensions =
+    """
+    query {
+        extensions {
+            nodes {
+                name
+                pkgName
+                lang
+                versionName
+                iconUrl
+                isInstalled
+                hasUpdate
+            }
+        }
+    }
     """
 }
