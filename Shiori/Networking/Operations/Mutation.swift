@@ -68,10 +68,37 @@ enum Mutation {
                     title
                     author
                     artist
-                    description
-                    thumbnailUrl
                     url
                     sourceId
+                    description
+                    genre
+                    thumbnailUrl
+                    inLibrary
+                    lastFetchedAt
+                    realUrl
+                    status
+                    lastReadChapter {
+                        id
+                        name
+                        chapterNumber
+                        scanlator
+                        uploadDate
+                        isDownloaded
+                        isBookmarked
+                        sourceOrder
+                        lastPageRead
+                    }
+                    firstUnreadChapter {
+                        id
+                        name
+                        chapterNumber
+                        scanlator
+                        uploadDate
+                        isDownloaded
+                        isBookmarked
+                        sourceOrder
+                        lastPageRead
+                    }
                 }
             }
         }
@@ -82,13 +109,54 @@ enum Mutation {
         mutation FetchMangaAndChapters($input: FetchMangaAndChaptersInput!) {
             fetchMangaAndChapters(input: $input) {
                 manga {
-                  id
-                  title
-                  url
-                  sourceId
+                    id
+                    title
+                    author
+                    artist
+                    url
+                    sourceId
+                    description
+                    genre
+                    thumbnailUrl
+                    inLibrary
+                    lastFetchedAt
+                    realUrl
+                    status
+                    lastReadChapter {
+                        id
+                        name
+                        chapterNumber
+                        scanlator
+                        uploadDate
+                        isDownloaded
+                        isBookmarked
+                        sourceOrder
+                        lastPageRead
+                    }
+                    firstUnreadChapter {
+                        id
+                        name
+                        chapterNumber
+                        scanlator
+                        uploadDate
+                        isDownloaded
+                        isBookmarked
+                        sourceOrder
+                        lastPageRead
+                    }
                 }
                 chapters {
-                  id
+                    id
+                    name
+                    chapterNumber
+                    scanlator
+                    uploadDate
+                    isDownloaded
+                    isBookmarked
+                    sourceOrder
+                    lastPageRead
+                    # pageCount
+                    # url
                 }
             }
         }

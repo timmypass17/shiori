@@ -23,12 +23,12 @@ final class SuwayomiClient {
     let sourceRepository: SourceRepository
     let mangaRepository: MangaRepository
 
-    let serverHost = Bundle.main.object(forInfoDictionaryKey: "SUWAYOMI_SERVER_HOST") as! String
-    let serverPort = Bundle.main.object(forInfoDictionaryKey: "SUWAYOMI_SERVER_PORT") as! String
+    static let serverHost = Bundle.main.object(forInfoDictionaryKey: "SUWAYOMI_SERVER_HOST") as! String
+    static let serverPort = Bundle.main.object(forInfoDictionaryKey: "SUWAYOMI_SERVER_PORT") as! String
 
-    var baseUrl: String {
+    static let baseUrl: String = {
         return "http://\(serverHost):\(serverPort)"
-    }
+    }()
 
     init(endpoint: URL) {
         let graphQLClient = GraphQLClient(endpoint: endpoint)

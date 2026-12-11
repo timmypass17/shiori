@@ -9,11 +9,12 @@ import Foundation
 
 protocol MangaRepository: AnyObject {
     func fetchSourceManga(source: String, type: FetchSourceMangaType, page: Int) async throws -> FetchSourceMangaPayload
+    // note: fetchManga is deprecated, use fetchMangaAndChapters instead.
     func fetchMangaAndChapters(id: Int, fetchManga: Bool, fetchChapters: Bool) async throws -> FetchMangaAndChaptersPayload
-    // explicitly fetches updated information from the manga source through its installed extension.
-//    manga
-    // retrieves an existing manga record. if the manga hasn't been initialized yet, Suwayomi automatically fetches its details from the source during initialization. It does not fetch the chapter list as part of that initialization.
     func getManga(id: Int) async throws -> MangaType
+
+    // manga(id:) reads manga data already stored in Suwayomi
+    // fetchMangaAndChapters asks Suwayomi to refresh data from the manga's source extension (if flag is true)
 }
 
 class SuwayomiMangaRepository: MangaRepository {

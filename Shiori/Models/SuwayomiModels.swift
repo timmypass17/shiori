@@ -142,15 +142,32 @@ nonisolated struct FetchSourceMangaPayload: Decodable {
     let hasNextPage: Bool
 }
 
+enum MangaStatus: String, Decodable {
+    case unknown = "UNKNOWN"
+    case ongoing = "ONGOING"
+    case completed = "COMPLETED"
+    case licensed = "LICENSED"
+    case publishing_finished = "PUBLISHING_FINISHED"
+    case cancelled = "CANCELLED"
+    case on_hiatus = "ON_HIATUS"
+}
+
 nonisolated struct MangaType: Decodable, Hashable {
     let id: Int
     let title: String
     let author: String?
     let artist: String?
     let description: String?
+    let genre: [String]
     let thumbnailUrl: String?
     let url: String
     let sourceId: String
+    let inLibrary: Bool
+    let lastFetchedAt: String? // "1796867765"
+    let realUrl: String?
+    let status: MangaStatus
+    let lastReadChapter: ChapterType?
+    let firstUnreadChapter: ChapterType?
 }
 
 nonisolated struct FetchMangaAndChaptersVariables: Encodable {
@@ -172,8 +189,16 @@ nonisolated struct FetchMangaAndChaptersPayload: Decodable {
     let chapters: [ChapterType]
 }
 
-nonisolated struct ChapterType: Decodable {
+nonisolated struct ChapterType: Decodable, Hashable {
     let id: Int
+    let name: String
+    let chapterNumber: Float
+    let scanlator: String?
+    let uploadDate: String  // "1725728655717"
+    let isDownloaded: Bool
+    let isBookmarked: Bool
+    let sourceOrder: Int
+    let lastPageRead: Int
 }
 
 nonisolated struct MangaVariables: Encodable {

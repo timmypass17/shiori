@@ -76,7 +76,7 @@ class ExtensionsViewController: UIViewController {
             cell.update(
                 title: extensionType.name,
                 description: extensionType.versionName,
-                imageURL: URL(string: "\(self.suwayomiClient.baseUrl)\(extensionType.iconUrl)")
+                imageURL: URL(string: "\(SuwayomiClient.baseUrl)\(extensionType.iconUrl)")
             )
             return cell
         }

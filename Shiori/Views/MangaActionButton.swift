@@ -1,0 +1,63 @@
+//
+//  MangaActionButton.swift
+//  Shiori
+//
+//  Created by Timmy Nguyen on 12/10/26.
+//
+
+import UIKit
+
+class MangaActionButton: UIControl {
+
+    let iconImageView: UIImageView = {
+        let imageView = UIImageView()
+        imageView.tintColor = UIColor.label.withAlphaComponent(0.38)
+        imageView.contentMode = .scaleAspectFit
+        imageView.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            imageView.widthAnchor.constraint(equalToConstant: 20),
+            imageView.heightAnchor.constraint(equalTo: imageView.widthAnchor)
+        ])
+        return imageView
+    }()
+
+    let nameLabel: UILabel = {
+        let label = UILabel()
+        label.font = .systemFont(ofSize: 12)
+        label.textColor = UIColor.label.withAlphaComponent(0.38)
+        return label
+    }()
+
+    let container: UIStackView = {
+        let vstack = UIStackView()
+        vstack.axis = .vertical
+        // default is fill, which tries to make every arranged subview fill the stack view's width, making the image large
+        vstack.alignment = .center
+        vstack.spacing = 4
+        vstack.translatesAutoresizingMaskIntoConstraints = false
+        return vstack
+    }()
+
+    init(title: String, image: UIImage?) {
+        super.init(frame: .zero)
+
+        nameLabel.text = title
+        iconImageView.image = image
+
+        container.addArrangedSubview(iconImageView)
+        container.addArrangedSubview(nameLabel)
+
+        addSubview(container)
+
+        NSLayoutConstraint.activate([
+            container.topAnchor.constraint(equalTo: topAnchor),
+            container.bottomAnchor.constraint(equalTo: bottomAnchor),
+            container.leadingAnchor.constraint(equalTo: leadingAnchor),
+            container.trailingAnchor.constraint(equalTo: trailingAnchor)
+        ])
+    }
+    
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+}

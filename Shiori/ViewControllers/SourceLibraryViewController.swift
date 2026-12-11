@@ -55,8 +55,9 @@ class SourceLibraryViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         navigationItem.title = sourceType.name
-        configureHierarchy()
-        configureDataSource()
+        
+        setupCollectionView()
+        setupDataSource()
 
         setupSearch()
 
@@ -155,16 +156,17 @@ extension SourceLibraryViewController {
 }
 
 extension SourceLibraryViewController {
-    func configureHierarchy() {
+    func setupCollectionView() {
         collectionView = UICollectionView(frame: view.bounds, collectionViewLayout: createLayout())
         collectionView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         collectionView.backgroundColor = .systemBackground
+        collectionView.delegate = self
         view.addSubview(collectionView)
     }
 
-    func configureDataSource() {
-        let gridCellRegistration = makeCellRegistration(for: MangaGridCollectionViewCell.self)
-        let listCellRegistration = makeCellRegistration(for: MangaListCollectionViewCell.self)
+    func setupDataSource() {
+        let gridCellRegistration = createCellRegistration(for: MangaGridCollectionViewCell.self)
+        let listCellRegistration = createCellRegistration(for: MangaListCollectionViewCell.self)
 
         dataSource = UICollectionViewDiffableDataSource<Section, MangaType>(collectionView: collectionView) {
             [weak self] (collectionView: UICollectionView, indexPath: IndexPath, manga: MangaType) -> UICollectionViewCell? in
@@ -182,14 +184,12 @@ extension SourceLibraryViewController {
         getMangas(type: .popular, page: 1)
     }
 
-    private func makeCellRegistration<Cell: MangaCollectionViewCell>(
+    private func createCellRegistration<Cell: MangaCollectionViewCell>(
         for cellType: Cell.Type
     ) -> UICollectionView.CellRegistration<Cell, MangaType> {
-        UICollectionView.CellRegistration<Cell, MangaType> { [weak self] cell, indexPath, manga in
-            guard let self else { return }
-
+        UICollectionView.CellRegistration<Cell, MangaType> { cell, indexPath, manga in
             let imageURL = manga.thumbnailUrl.flatMap {
-                URL(string: "\(self.suwayomiClient.baseUrl)\($0)")
+                URL(string: "\(SuwayomiClient.baseUrl)\($0)")
             }
 
             cell.update(
@@ -215,5 +215,14 @@ extension SourceLibraryViewController {
         snapshot.appendSections([.main])
         snapshot.appendItems(mangas)
         dataSource.apply(snapshot, animatingDifferences: false)
+    }
+}
+
+extension SourceLibraryViewController: UICollectionViewDelegate {
+    func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
+        if let manga = dataSource.itemIdentifier(for: indexPath) {
+            let mangaDetailVC = MangaDetailViewController(suwayomiClient: suwayomiClient, mangaType: manga)
+            navigationController?.pushViewController(mangaDetailVC, animated: true)
+        }
     }
 }
