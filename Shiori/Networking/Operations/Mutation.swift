@@ -78,34 +78,30 @@ enum Mutation {
                     realUrl
                     status
                     lastReadChapter {
-                        id
-                        name
-                        chapterNumber
-                        scanlator
-                        uploadDate
-                        isDownloaded
-                        isBookmarked
-                        sourceOrder
-                        lastPageRead
+                        ...ChapterFields
                     }
                     firstUnreadChapter {
-                        id
-                        name
-                        chapterNumber
-                        scanlator
-                        uploadDate
-                        isDownloaded
-                        isBookmarked
-                        sourceOrder
-                        lastPageRead
+                        ...ChapterFields
                     }
                 }
             }
         }
+        
+        fragment ChapterFields on ChapterType {
+            id
+            name
+            chapterNumber
+            scanlator
+            uploadDate
+            isDownloaded
+            isBookmarked
+            isRead
+            sourceOrder
+            lastPageRead
+        }
         """
 
-    static let fetchMangaAndChapters =
-        """
+    static let fetchMangaAndChapters = """
         mutation FetchMangaAndChapters($input: FetchMangaAndChaptersInput!) {
             fetchMangaAndChapters(input: $input) {
                 manga {
@@ -122,43 +118,33 @@ enum Mutation {
                     lastFetchedAt
                     realUrl
                     status
+
                     lastReadChapter {
-                        id
-                        name
-                        chapterNumber
-                        scanlator
-                        uploadDate
-                        isDownloaded
-                        isBookmarked
-                        sourceOrder
-                        lastPageRead
+                        ...ChapterFields
                     }
+
                     firstUnreadChapter {
-                        id
-                        name
-                        chapterNumber
-                        scanlator
-                        uploadDate
-                        isDownloaded
-                        isBookmarked
-                        sourceOrder
-                        lastPageRead
+                        ...ChapterFields
                     }
                 }
+
                 chapters {
-                    id
-                    name
-                    chapterNumber
-                    scanlator
-                    uploadDate
-                    isDownloaded
-                    isBookmarked
-                    sourceOrder
-                    lastPageRead
-                    # pageCount
-                    # url
+                    ...ChapterFields
                 }
             }
+        }
+
+        fragment ChapterFields on ChapterType {
+            id
+            name
+            chapterNumber
+            scanlator
+            uploadDate
+            isDownloaded
+            isBookmarked
+            isRead
+            sourceOrder
+            lastPageRead
         }
         """
 

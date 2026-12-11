@@ -10,9 +10,11 @@ import UIKit
 class MangaDetailViewController: UIViewController {
 
     lazy var tableView: UITableView = {
-        let tableView = UITableView()
+        let tableView = UITableView(frame: .zero, style: .grouped)  // use .group because .plain causes sticky headers
         tableView.translatesAutoresizingMaskIntoConstraints = false
         tableView.backgroundColor = .clear // UIColor(resource: .background)
+        tableView.separatorStyle = .none
+        tableView.sectionHeaderTopPadding = 0   // remove default spacing
         return tableView
     }()
 
@@ -49,6 +51,7 @@ class MangaDetailViewController: UIViewController {
 
     private var backgroundImageTask: Task<Void, Never>?
     private let backgroundGradientLayer = CAGradientLayer()
+    private var isShowingNavigationTitle = false
 
     init(suwayomiClient: SuwayomiClient, mangaType: MangaType) {
         self.suwayomiClient = suwayomiClient
@@ -100,16 +103,6 @@ class MangaDetailViewController: UIViewController {
      // UIKit calls this after the view has completed layout. Auto Layout has calculated the views' frames and bounds by that point.
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-
-//        let height = backgroundImageView.bounds.height
-//
-//        backgroundGradientLayer.frame = CGRect(
-//            x: 0,
-//            y: height * 0.4,
-//            width: backgroundImageView.bounds.width,
-//            height: height * 0.6
-//        )
-
         backgroundGradientLayer.frame = backgroundImageView.bounds
     }
 
@@ -117,6 +110,16 @@ class MangaDetailViewController: UIViewController {
         // add scrollView.adjustedContentInset.top to account for safe area and navigation bar insets
         // 100 to handle case where user drags down, still want bg to be visible
         let offset = scrollView.contentOffset.y + scrollView.adjustedContentInset.top + 50
+
+        // Show title when most of the manga header has scrolled away.
+        let headerHeight = tableView.tableHeaderView?.frame.height ?? 0
+        let shouldShowTitle = offset > headerHeight * 0.75
+
+        // Only update navigation bar when visibility changes.
+        if shouldShowTitle != isShowingNavigationTitle {
+            isShowingNavigationTitle = shouldShowTitle
+            navigationItem.title = shouldShowTitle ? manga.title : nil
+        }
 
         backgroundImageView.transform = CGAffineTransform(
             translationX: 0,
@@ -220,10 +223,7 @@ class MangaDetailViewController: UIViewController {
         dataSource = UITableViewDiffableDataSource<Section, ChapterType>(tableView: tableView) {
             (tableView: UITableView, indexPath: IndexPath, chapter: ChapterType) -> UITableViewCell? in
             let cell = tableView.dequeueReusableCell(withIdentifier: ChapterTableViewCell.reuseIdentifier, for: indexPath) as! ChapterTableViewCell
-            if let timestamp = TimeInterval(chapter.uploadDate) {
-                let uploadDate = Date(timeIntervalSince1970: timestamp)
-                cell.update(name: chapter.name, uploadDate: uploadDate, scanlator: chapter.scanlator)
-            }
+            cell.update(chapter: chapter)
             return cell
         }
     }
@@ -268,7 +268,8 @@ extension MangaDetailViewController: UITableViewDelegate {
         let count = dataSource.snapshot().numberOfItems(inSection: .main)
 
         var configuration = header.defaultContentConfiguration()
-        configuration.text = "\(count) Chapters"
+        configuration.text = "\(count) chapters"
+        configuration.textProperties.color = .label
 
         header.contentConfiguration = configuration
     }

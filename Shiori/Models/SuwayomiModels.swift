@@ -197,6 +197,7 @@ nonisolated struct ChapterType: Decodable, Hashable {
     let uploadDate: String  // "1725728655717"
     let isDownloaded: Bool
     let isBookmarked: Bool
+    let isRead: Bool
     let sourceOrder: Int
     let lastPageRead: Int
 }

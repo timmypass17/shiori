@@ -223,9 +223,9 @@ class MangaInfoHeaderView: UIView {
         }
 
         config.contentInsets = NSDirectionalEdgeInsets(
-            top: 14,
+            top: 12,
             leading: 24,
-            bottom: 14,
+            bottom: 12,
             trailing: 24
         )
 
