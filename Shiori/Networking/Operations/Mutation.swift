@@ -64,19 +64,8 @@ enum Mutation {
             fetchSourceManga(input: $input) {
                 hasNextPage
                 mangas {
-                    id
-                    title
-                    author
-                    artist
-                    url
-                    sourceId
-                    description
-                    genre
-                    thumbnailUrl
-                    inLibrary
-                    lastFetchedAt
-                    realUrl
-                    status
+                    ...MangaFields
+
                     lastReadChapter {
                         ...ChapterFields
                     }
@@ -87,37 +76,15 @@ enum Mutation {
             }
         }
         
-        fragment ChapterFields on ChapterType {
-            id
-            name
-            chapterNumber
-            scanlator
-            uploadDate
-            isDownloaded
-            isBookmarked
-            isRead
-            sourceOrder
-            lastPageRead
-        }
+        \(GraphQLFragments.mangaFields)
+        \(GraphQLFragments.chapterFields)
         """
 
     static let fetchMangaAndChapters = """
         mutation FetchMangaAndChapters($input: FetchMangaAndChaptersInput!) {
             fetchMangaAndChapters(input: $input) {
                 manga {
-                    id
-                    title
-                    author
-                    artist
-                    url
-                    sourceId
-                    description
-                    genre
-                    thumbnailUrl
-                    inLibrary
-                    lastFetchedAt
-                    realUrl
-                    status
+                    ...MangaFields
 
                     lastReadChapter {
                         ...ChapterFields
@@ -134,18 +101,8 @@ enum Mutation {
             }
         }
 
-        fragment ChapterFields on ChapterType {
-            id
-            name
-            chapterNumber
-            scanlator
-            uploadDate
-            isDownloaded
-            isBookmarked
-            isRead
-            sourceOrder
-            lastPageRead
-        }
+        \(GraphQLFragments.mangaFields)
+        \(GraphQLFragments.chapterFields)
         """
 
     static let removeExtensionStore =
@@ -159,4 +116,53 @@ enum Mutation {
         }
     }
     """
+
+    static let fetchChapterPages =
+    """
+    mutation FetchChapterPages($input: FetchChapterPagesInput!) {
+        fetchChapterPages(input: $input) {
+            pages
+            chapter {
+                ...ChapterFields
+            }
+        }
+    }
+    
+    \(GraphQLFragments.chapterFields)
+    """
+}
+
+enum GraphQLFragments {
+    static let mangaFields = """
+        fragment MangaFields on MangaType {
+            id
+            title
+            author
+            artist
+            url
+            sourceId
+            description
+            genre
+            thumbnailUrl
+            inLibrary
+            lastFetchedAt
+            realUrl
+            status
+        }
+        """
+
+    static let chapterFields = """
+        fragment ChapterFields on ChapterType {
+            id
+            name
+            chapterNumber
+            scanlator
+            uploadDate
+            isDownloaded
+            isBookmarked
+            isRead
+            sourceOrder
+            lastPageRead
+        }
+        """
 }

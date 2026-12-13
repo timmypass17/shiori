@@ -461,8 +461,10 @@ class MangaInfoHeaderView: UIView {
         if let artist = manga.artist {
             artistLabel.text = artist
         } else {
-            infoContainer.removeArrangedSubview(artistContainer)
-            artistContainer.removeFromSuperview()
+            // Hidden views still participate in Auto Layout constraints and take up space in the view hierarchy—unless they are inside a UIStackView, which automatically collapses space for hidden arranged subviews.
+            artistContainer.isHidden = true
+//            infoContainer.removeArrangedSubview(artistContainer)
+//            artistContainer.removeFromSuperview()
         }
 
         statusLabel.text = manga.status.rawValue.capitalized

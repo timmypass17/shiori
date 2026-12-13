@@ -55,9 +55,9 @@ struct ShioriTests {
     }
 
     @Test func getSourcesTest() async throws {
-        let sources: SourceNodeList = try await suwayomiClient.getSources()
+        let sources: [SourceType] = try await suwayomiClient.getSources()
 
-        let source = try #require(sources.nodes.first { $0.name == "2131019126180322627" })
+        let source = try #require(sources.first { $0.name == "2131019126180322627" })
         #expect(source.name == "Weeb Central" )
     }
 
@@ -88,5 +88,12 @@ struct ShioriTests {
 
         #expect(manga.id == 1)
         #expect(manga.title == "One Piece")
+    }
+
+    @Test func fetchChapterPagesTest() async throws {
+        let payload = try await suwayomiClient.fetchChapterPages(chapterId: 3018)
+
+        #expect(payload.chapter.id == 3018)
+        #expect(payload.pages.count > 0)
     }
 }

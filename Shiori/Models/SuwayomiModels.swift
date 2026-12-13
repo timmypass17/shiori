@@ -244,3 +244,20 @@ nonisolated struct ExtensionsPayload: NodeList {
     typealias Node = ExtensionType
     let nodes: [ExtensionType]
 }
+
+nonisolated struct FetchChapterPagesVariables: Encodable {
+    let input: Input
+
+    struct Input: Encodable {
+        let chapterId: Int
+    }
+}
+
+nonisolated struct FetchChapterPagesData: Decodable {
+    let fetchChapterPages: FetchChapterPagesPayload
+}
+
+nonisolated struct FetchChapterPagesPayload: Decodable {
+    let pages: [String]
+    let chapter: ChapterType
+}

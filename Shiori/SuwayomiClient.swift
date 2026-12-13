@@ -22,6 +22,7 @@ final class SuwayomiClient {
     let extensionRepository: ExtensionRepository
     let sourceRepository: SourceRepository
     let mangaRepository: MangaRepository
+    let pageRespository: PageRepository
 
     static let serverHost = Bundle.main.object(forInfoDictionaryKey: "SUWAYOMI_SERVER_HOST") as! String
     static let serverPort = Bundle.main.object(forInfoDictionaryKey: "SUWAYOMI_SERVER_PORT") as! String
@@ -37,6 +38,7 @@ final class SuwayomiClient {
         self.extensionRepository = SuwayomiExtensionRepository(client: graphQLClient)
         self.sourceRepository = SuwayomiSourceRepository(client: graphQLClient)
         self.mangaRepository = SuwayomiMangaRepository(client: graphQLClient)
+        self.pageRespository = SuwayomiPageRepository(client: graphQLClient)
     }
 
     func addExtensionStore(indexUrl: String) async throws -> ExtensionStoreType {
@@ -77,5 +79,9 @@ final class SuwayomiClient {
 
     func getManga(id: Int) async throws -> MangaType {
         return try await mangaRepository.getManga(id: id)
+    }
+
+    func fetchChapterPages(chapterId: Int) async throws -> FetchChapterPagesPayload {
+        return try await pageRespository.fetchChapterPages(chapterId: chapterId)
     }
 }
