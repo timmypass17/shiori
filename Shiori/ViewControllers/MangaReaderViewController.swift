@@ -30,9 +30,50 @@ class MangaReaderViewController: UIViewController {
         return UIBarButtonItem(image: UIImage(systemName: "ellipsis"), primaryAction: nil)
     }()
 
+    private lazy var nextChapterButton: UIBarButtonItem = {
+        return UIBarButtonItem(
+            image: UIImage(systemName: "forward.end"),
+            primaryAction: UIAction { [weak self] _ in
+                self?.goToNextChapter()
+            }
+        )
+    }()
+
+    private lazy var previousChapterButton: UIBarButtonItem = {
+        return UIBarButtonItem(
+            image: UIImage(systemName: "backward.end"),
+            primaryAction: UIAction { [weak self] _ in
+                self?.goToPreviousChapter()
+            }
+        )
+    }()
+
     private let toolbar = UIToolbar()
     private let pageSlider = PageSliderView()
     private lazy var sliderItem = UIBarButtonItem(customView: pageSlider)
+
+    private let spinnerIndicator: UIActivityIndicatorView = {
+        let spinner = UIActivityIndicatorView(style: .large)
+        spinner.translatesAutoresizingMaskIntoConstraints = false
+        spinner.hidesWhenStopped = true
+        return spinner
+    }()
+
+    private lazy var chapterSelectorButton: ChapterSelectorButton = {
+        var options: [UIMenuElement] = []
+        for chapter in self.chapters {
+            let option = UIAction(title: chapter.name, subtitle: chapter.scanlator) { _ in
+            }
+            options.append(option)
+        }
+
+        let menu = UIMenu(title: self.manga.title, children: options)
+
+        let chapterSelectorButton = ChapterSelectorButton(frame: .zero)
+        chapterSelectorButton.menu = menu
+        chapterSelectorButton.showsMenuAsPrimaryAction = true // Opens on tap instead of long-press
+        return chapterSelectorButton
+    }()
 
     enum ReadingDirection {
         case horizontal
@@ -46,21 +87,24 @@ class MangaReaderViewController: UIViewController {
     private var dataSource: UICollectionViewDiffableDataSource<Section, String>!
 
     private let manga: MangaType
-    private var currentChapter: ChapterType
     private var chapters: [ChapterType]
-    private let suwayomiClient: SuwayomiClient
+    private var currentChapterIndex: Int = 0
+    private var currentChapter: ChapterType {
+        return chapters[currentChapterIndex]
+    }
 
     private var pages: [String] = []
+    private var currentPageIndex: Int? = nil
 
+    private let suwayomiClient: SuwayomiClient
     private var chapterPagesTask: Task<Void, Never>?
 
-    init(manga: MangaType, currentChapter: ChapterType, chapters: [ChapterType], suwayomiClient: SuwayomiClient) {
+    init(manga: MangaType, currentChapterIndex: Int, chapters: [ChapterType], suwayomiClient: SuwayomiClient) {
         self.manga = manga
-        self.currentChapter = currentChapter
+        self.currentChapterIndex = currentChapterIndex
         self.chapters = chapters
         self.suwayomiClient = suwayomiClient
         super.init(nibName: nil, bundle: nil)
-
     }
 
     required init?(coder: NSCoder) {
@@ -86,67 +130,75 @@ class MangaReaderViewController: UIViewController {
         ])
 
         setupDataSource()
-        loadPages(chapterId: currentChapter.id)
+        loadChapter(chapterId: currentChapter.id)
 
         view.addSubview(toolbar)
+        view.addSubview(spinnerIndicator)
         toolbar.translatesAutoresizingMaskIntoConstraints = false
 
         NSLayoutConstraint.activate([
             toolbar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             toolbar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            toolbar.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)
+            toolbar.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+
+            spinnerIndicator.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            spinnerIndicator.centerYAnchor.constraint(equalTo: view.centerYAnchor),
         ])
 
         toolbar.items = [
-            UIBarButtonItem(
-                image: UIImage(systemName: "backward.end"),
-                style: .plain,
-                target: self,
-                action: nil
-            ),
+            previousChapterButton,
             UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil),
             sliderItem,
             UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil),
-            UIBarButtonItem(
-                image: UIImage(systemName: "forward.end"),
-                style: .plain,
-                target: self,
-                action: nil
-            )
+            nextChapterButton
         ]
 
-        setupTopMiddleMenu()
-    }
-
-    private func setupTopMiddleMenu() {
-        var options: [UIMenuElement] = []
-        for chapter in chapters {
-            let option = UIAction(title: chapter.name, subtitle: chapter.scanlator) { _ in
-            }
-            options.append(option)
-        }
-
-        let menu = UIMenu(title: manga.title, children: options)
-
-        let chapterSelectorButton = ChapterSelectorButton(frame: .zero)
-        chapterSelectorButton.menu = menu
-        chapterSelectorButton.showsMenuAsPrimaryAction = true // Opens on tap instead of long-press
-
         navigationItem.titleView = chapterSelectorButton
+
+        updateButtons()
     }
 
-    func loadPages(chapterId: Int) {
+    func goToNextChapter() {
+        guard currentChapterIndex + 1 < chapters.count else { return }
+        currentChapterIndex += 1
+        loadChapter(chapterId: currentChapter.id)
+        updateButtons()
+    }
+
+    func goToPreviousChapter() {
+        guard currentChapterIndex - 1 >= 0 else { return }
+        currentChapterIndex -= 1
+        loadChapter(chapterId: currentChapter.id)
+        updateButtons()
+    }
+
+    func updateButtons() {
+        nextChapterButton.isEnabled = currentChapterIndex + 1 < chapters.count
+        previousChapterButton.isEnabled = currentChapterIndex - 1 >= 0
+    }
+
+    func loadChapter(chapterId: Int) {
         chapterPagesTask?.cancel()
-        chapterPagesTask = Task {
+        chapterPagesTask = Task { [weak self] in
+            guard let self else { return }
             do {
+                pages = []
+                currentPageIndex = nil
+                applySnapshot(pages: pages)
+                pageSlider.update(currentPageIndex: nil, pageCount: nil)
+                updatePageOffset(pageIndex: 0)
+
+                spinnerIndicator.startAnimating()
+                defer { spinnerIndicator.stopAnimating() }
+
                 let result = try await suwayomiClient.fetchChapterPages(chapterId: chapterId)
                 guard !Task.isCancelled else { return }
-
-                self.currentChapter = result.chapter
-                self.pages = result.pages
-                pageSlider.update(current: 0, min: 0, max: result.pages.count - 1) // 0th based
-
+                
+                pages = result.pages
+                currentPageIndex = 0
                 applySnapshot(pages: pages)
+                pageSlider.update(currentPageIndex: 0, pageCount: result.pages.count)
+                chapterSelectorButton.update(chapterName: currentChapter.name, scanlator: currentChapter.scanlator)
             } catch {
                 print("Error loading pages: \(error)")
             }
@@ -242,25 +294,28 @@ extension MangaReaderViewController: UICollectionViewDataSourcePrefetching {
 extension MangaReaderViewController: UICollectionViewDelegate {
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         let pageWidth = scrollView.bounds.width
-        guard pageWidth > 0 else { return }
+        guard pageWidth > 0, !pages.isEmpty else { return }
 
         // Dividing by width and rounding gives the index of the cell occupying >50% of the screen
-        let currentPage = Int(round(scrollView.contentOffset.x / pageWidth))
-
+        let index = Int(round(scrollView.contentOffset.x / pageWidth))
         // Clamp the value to prevent out-of-bounds during rubber-banding/bouncing
-        let totalPages = collectionView.numberOfItems(inSection: 0)
-        let clampedPage = max(0, min(currentPage, totalPages - 1))
+        let clampedIndex = max(0, min(index, pages.count - 1))
 
-        pageSlider.update(current: clampedPage)
+        currentPageIndex = clampedIndex
+        pageSlider.update(currentPageIndex: clampedIndex)
     }
 }
 
 extension MangaReaderViewController: PageSliderViewDelegate {
-    func pageSliderView(_ sender: PageSliderView, valueDidChange value: Float) {
-        let pageWidth = collectionView.bounds.width
-        let targetX = CGFloat(value) * pageWidth
-        let offset = CGPoint(x: targetX, y: collectionView.contentOffset.y)
+    func pageSliderView(_ sender: PageSliderView, pageIndexDidChange pageIndex: Int) {
+        currentPageIndex = pageIndex
+        updatePageOffset(pageIndex: pageIndex)
+    }
 
+    func updatePageOffset(pageIndex: Int) {
+        let pageWidth = collectionView.bounds.width
+        let targetX = CGFloat(pageIndex) * pageWidth
+        let offset = CGPoint(x: targetX, y: collectionView.contentOffset.y)
         collectionView.setContentOffset(offset, animated: false)
     }
 }

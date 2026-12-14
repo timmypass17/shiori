@@ -8,7 +8,7 @@
 import UIKit
 
 protocol PageSliderViewDelegate: AnyObject {
-    func pageSliderView(_ sender: PageSliderView, valueDidChange value: Float)
+    func pageSliderView(_ sender: PageSliderView, pageIndexDidChange pageIndex: Int)
 }
 
 class PageSliderView: UIView {
@@ -35,6 +35,7 @@ class PageSliderView: UIView {
         super.init(frame: frame)
         slider.delegate = self
         setupViews()
+        slider.minimumValue = 0
     }
 
     required init?(coder: NSCoder) {
@@ -66,25 +67,32 @@ class PageSliderView: UIView {
         ])
     }
 
-    func update(current: Int, min: Int, max: Int) {
-        update(current: current)
+    // 0th based
+    func update(currentPageIndex: Int? = nil, pageCount: Int? = nil) {
+        guard let currentPageIndex, let pageCount else {
+            slider.value = 0
+            currentPageLabel.text = "-"
+            totalPagesLabel.text = "-"
+            return
+        }
 
-        slider.minimumValue = Float(min)
-        slider.maximumValue = Float(max)
-        slider.numberOfTicks = max
+        update(currentPageIndex: currentPageIndex)
 
-        totalPagesLabel.text = "\(max + 1)"
+        slider.maximumValue = Float(pageCount - 1)
+        slider.numberOfTicks = pageCount
+
+        totalPagesLabel.text = "\(pageCount)"
     }
 
-    func update(current: Int) {
-        slider.value = Float(current)
-        currentPageLabel.text = "\(current + 1)"
+    func update(currentPageIndex: Int) {
+        slider.value = Float(currentPageIndex)
+        currentPageLabel.text = "\(currentPageIndex + 1)"
     }
 }
 
 extension PageSliderView: TickedSliderDelegate {
     func tickedSlider(_ sender: TickedSlider, valueDidChange value: Float) {
-        update(current: Int(value))
-        delegate?.pageSliderView(self, valueDidChange: value)
+        update(currentPageIndex: Int(value))
+        delegate?.pageSliderView(self, pageIndexDidChange: Int(value))
     }
 }

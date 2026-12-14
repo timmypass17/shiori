@@ -123,4 +123,9 @@ final class ChapterSelectorButton: UIButton {
             glassView.clipsToBounds = true
         }
     }
+
+    func update(chapterName: String, scanlator: String?) {
+        chapterNameLabel.text = chapterName
+        scanlatorLabel.text = scanlator ?? "-"
+    }
 }

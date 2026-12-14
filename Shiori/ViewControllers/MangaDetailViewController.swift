@@ -275,9 +275,14 @@ extension MangaDetailViewController: UITableViewDelegate {
     }
 
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
-        guard let chapter = dataSource.itemIdentifier(for: indexPath) else { return }
         let chapters = dataSource.snapshot().itemIdentifiers(inSection: .main)
-        let mangaReaderVC = MangaReaderViewController(manga: manga, currentChapter: chapter, chapters: chapters, suwayomiClient: suwayomiClient)
+        let mangaReaderVC = MangaReaderViewController(
+            manga: manga,
+            currentChapterIndex: indexPath.row
+            ,
+            chapters: chapters,
+            suwayomiClient: suwayomiClient
+        )
         mangaReaderVC.hidesBottomBarWhenPushed = true
         navigationController?.pushViewController(mangaReaderVC, animated: true)
     }
