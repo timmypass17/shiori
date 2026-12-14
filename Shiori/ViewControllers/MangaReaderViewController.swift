@@ -119,11 +119,11 @@ class MangaReaderViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        collectionView.backgroundColor = UIColor(resource: .background)
+        navigationItem.titleView = chapterSelectorButton
         navigationItem.rightBarButtonItem = settingsButton
+        collectionView.backgroundColor = UIColor(resource: .background)
         collectionView.prefetchDataSource = self
         collectionView.delegate = self
-
         pageSlider.delegate = self
 
         view.addSubview(collectionView)
@@ -159,9 +159,68 @@ class MangaReaderViewController: UIViewController {
             nextChapterButton
         ]
 
-        navigationItem.titleView = chapterSelectorButton
-
         updateButtons()
+
+        let tapGesture = UITapGestureRecognizer(
+            target: self,
+            action: #selector(handleReaderTap(_:))
+        )
+
+        tapGesture.cancelsTouchesInView = false // allow underlying view to still receive touch events
+        collectionView.addGestureRecognizer(tapGesture)
+    }
+
+    @objc private func handleReaderTap(_ gesture: UITapGestureRecognizer) {
+        guard !pages.isEmpty else { return }
+
+        let location = gesture.location(in: collectionView)
+        let bounds = collectionView.bounds
+
+        // bounds.minX increases as user scrolls horizontally
+        let leftBoundary = bounds.minX + bounds.width / 3
+        let rightBoundary = bounds.minX + bounds.width * 2 / 3
+        
+        switch location.x {
+        case ..<leftBoundary:
+            showPreviousPage()
+        case ..<rightBoundary:
+            toggleReaderControls()
+        default:
+            showNextPage()
+        }
+    }
+
+    func toggleReaderControls() {
+        if let navigationController {
+            navigationController.isNavigationBarHidden.toggle()
+            navigationController.setNavigationBarHidden(navigationController.isNavigationBarHidden, animated: true)
+        }
+
+        toolbar.isHidden.toggle()
+    }
+
+    func showNextPage() {
+        changePage(by: 1)
+    }
+
+    func showPreviousPage() {
+        changePage(by: -1)
+    }
+
+    private func changePage(by offset: Int) {
+        guard let currentPageIndex else { return }
+
+        let nextIndex = currentPageIndex + offset
+        guard pages.indices.contains(nextIndex) else { return }
+
+        selectPage(at: nextIndex)
+        prefetchPages(at: [nextIndex + offset])
+    }
+
+    private func selectPage(at index: Int) {
+        guard pages.indices.contains(index) else { return }
+        self.currentPageIndex = index
+        updatePageOffset(pageIndex: index)
     }
 
     func goToNextChapter() {
@@ -208,6 +267,8 @@ class MangaReaderViewController: UIViewController {
                 applySnapshot(pages: pages)
                 pageSlider.update(currentPageIndex: 0, pageCount: result.pages.count)
                 chapterSelectorButton.update(chapter: currentChapter)
+                // Prefetch 2nd page incase user uses tap gestures
+                prefetchPages(at: [1])
             } catch {
                 print("Error loading pages: \(error)")
             }
@@ -259,14 +320,18 @@ class MangaReaderViewController: UIViewController {
 
 extension MangaReaderViewController: UICollectionViewDataSourcePrefetching {
 
-
+    // Tap gesture doesn't trigger prefetch callback, call it manually
     func collectionView(_ collectionView: UICollectionView, prefetchItemsAt indexPaths: [IndexPath]) {
-        let urls: [URL] = indexPaths.compactMap {
-            guard let page = dataSource.itemIdentifier(for: $0) else { return nil }
-            return URL(string: "\(SuwayomiClient.baseUrl)\(page)")
+        prefetchPages(at: indexPaths.map(\.row))
+    }
+
+    private func prefetchPages(at indices: [Int]) {
+        let urls: [URL] = indices.compactMap { index in
+            guard pages.indices.contains(index) else { return nil }
+            return URL(string: "\(SuwayomiClient.baseUrl)\(pages[index])")
         }
 
-//        print("Timmy prefetching: \(indexPaths)")
+        print("Timmy prefetching: \(indices)")
         Task {
             do {
                 _ = try await ImageCache.shared.images(for: urls)
