@@ -124,8 +124,19 @@ final class ChapterSelectorButton: UIButton {
         }
     }
 
-    func update(chapterName: String, scanlator: String?) {
-        chapterNameLabel.text = chapterName
-        scanlatorLabel.text = scanlator ?? "-"
+    func update(chapter: ChapterType) {
+        chapterNameLabel.text = chapter.name
+        scanlatorLabel.text = chapter.scanlator ?? "-"
+
+        guard let menu else { return }
+
+        let updatedChildren = menu.children.map { element -> UIMenuElement in
+            guard let action = element as? UIAction else { return element }
+            action.state = (action.identifier.rawValue == "\(chapter.id)") ? .on : .off
+            return action
+        }
+
+        self.menu = menu.replacingChildren(updatedChildren)
     }
+
 }

@@ -61,8 +61,13 @@ class MangaReaderViewController: UIViewController {
 
     private lazy var chapterSelectorButton: ChapterSelectorButton = {
         var options: [UIMenuElement] = []
-        for chapter in self.chapters {
-            let option = UIAction(title: chapter.name, subtitle: chapter.scanlator) { _ in
+        for (index, chapter) in self.chapters.enumerated() {
+            let option = UIAction(
+                title: chapter.name,
+                subtitle: chapter.scanlator,
+                identifier: UIAction.Identifier("\(chapter.id)")
+            ) { [weak self] _ in
+                self?.selectChapter(at: index)
             }
             options.append(option)
         }
@@ -72,6 +77,7 @@ class MangaReaderViewController: UIViewController {
         let chapterSelectorButton = ChapterSelectorButton(frame: .zero)
         chapterSelectorButton.menu = menu
         chapterSelectorButton.showsMenuAsPrimaryAction = true // Opens on tap instead of long-press
+//        chapterSelectorButton.changesSelectionAsPrimaryAction = true
         return chapterSelectorButton
     }()
 
@@ -159,18 +165,21 @@ class MangaReaderViewController: UIViewController {
     }
 
     func goToNextChapter() {
-        guard currentChapterIndex + 1 < chapters.count else { return }
-        currentChapterIndex += 1
+        selectChapter(at: currentChapterIndex + 1)
+    }
+
+    func goToPreviousChapter() {
+        selectChapter(at: currentChapterIndex - 1)
+    }
+
+    private func selectChapter(at index: Int) {
+        guard chapters.indices.contains(index) else { return }
+
+        currentChapterIndex = index
         loadChapter(chapterId: currentChapter.id)
         updateButtons()
     }
 
-    func goToPreviousChapter() {
-        guard currentChapterIndex - 1 >= 0 else { return }
-        currentChapterIndex -= 1
-        loadChapter(chapterId: currentChapter.id)
-        updateButtons()
-    }
 
     func updateButtons() {
         nextChapterButton.isEnabled = currentChapterIndex + 1 < chapters.count
@@ -198,7 +207,7 @@ class MangaReaderViewController: UIViewController {
                 currentPageIndex = 0
                 applySnapshot(pages: pages)
                 pageSlider.update(currentPageIndex: 0, pageCount: result.pages.count)
-                chapterSelectorButton.update(chapterName: currentChapter.name, scanlator: currentChapter.scanlator)
+                chapterSelectorButton.update(chapter: currentChapter)
             } catch {
                 print("Error loading pages: \(error)")
             }
