@@ -192,11 +192,37 @@ class MangaReaderViewController: UIViewController {
 
     func toggleReaderControls() {
         if let navigationController {
-            navigationController.isNavigationBarHidden.toggle()
-            navigationController.setNavigationBarHidden(navigationController.isNavigationBarHidden, animated: true)
+            let isHidden = navigationController.isNavigationBarHidden
+            navigationController.setNavigationBarHidden(!isHidden, animated: true)
         }
 
-        toolbar.isHidden.toggle()
+        toggleToolbar()
+    }
+
+    private func toggleToolbar() {
+        let shouldShow = toolbar.isHidden
+
+        if shouldShow {
+            toolbar.isHidden = false
+            toolbar.alpha = 0
+            toolbar.transform = CGAffineTransform(
+                translationX: 0,
+                y: toolbar.bounds.height    // position toolbar down initially
+            )
+        }
+
+        UIView.animate(
+            withDuration: 0.25,
+            delay: 0,
+            options: [.curveEaseInOut, .beginFromCurrentState]
+        ) {
+            self.toolbar.alpha = shouldShow ? 1 : 0
+            self.toolbar.transform = shouldShow
+                ? .identity // reset transform to default state (meaning it returns the toolbar to its original position)
+                : CGAffineTransform(translationX: 0, y: self.toolbar.bounds.height) // move toolbar down
+        } completion: { _ in
+            self.toolbar.isHidden = !shouldShow
+        }
     }
 
     func showNextPage() {
