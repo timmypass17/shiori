@@ -313,6 +313,11 @@ extension MangaReaderViewController: UICollectionViewDelegate {
         currentPageIndex = clampedIndex
         pageSlider.update(currentPageIndex: clampedIndex)
     }
+
+    func collectionView(_ collectionView: UICollectionView, didEndDisplaying cell: UICollectionViewCell, forItemAt indexPath: IndexPath) {
+        guard let pageCell = (cell as? MangaPageCollectionViewCell) else { return }
+        pageCell.resetZoom()
+    }
 }
 
 extension MangaReaderViewController: PageSliderViewDelegate {

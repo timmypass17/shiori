@@ -9,12 +9,22 @@ import UIKit
 
 class MangaPageCollectionViewCell: UICollectionViewCell {
 
-    let imageView: UIImageView = {
+    private let imageView: UIImageView = {
         let imageView = UIImageView()
         imageView.contentMode = .scaleAspectFit
         imageView.clipsToBounds = true
         imageView.translatesAutoresizingMaskIntoConstraints = false
         return imageView
+    }()
+
+    private let scrollView: UIScrollView = {
+        let scrollView = UIScrollView()
+        scrollView.minimumZoomScale = 1.0
+        scrollView.maximumZoomScale = 4.0
+        scrollView.showsHorizontalScrollIndicator = false
+        scrollView.showsVerticalScrollIndicator = false
+        scrollView.translatesAutoresizingMaskIntoConstraints = false
+        return scrollView
     }()
 
     private let spinnerIndicator: UIActivityIndicatorView = {
@@ -26,15 +36,26 @@ class MangaPageCollectionViewCell: UICollectionViewCell {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
+        scrollView.delegate = self
 
-        contentView.addSubview(imageView)
+        contentView.addSubview(scrollView)
+        scrollView.addSubview(imageView)
+
         contentView.addSubview(spinnerIndicator)
 
         NSLayoutConstraint.activate([
-            imageView.topAnchor.constraint(equalTo: contentView.topAnchor),
-            imageView.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
-            imageView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
-            imageView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
+            scrollView.topAnchor.constraint(equalTo: contentView.topAnchor),
+            scrollView.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
+            scrollView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
+            scrollView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
+
+            imageView.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor),
+            imageView.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor),
+            imageView.leadingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.leadingAnchor),
+            imageView.trailingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.trailingAnchor),
+
+            imageView.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor),
+            imageView.heightAnchor.constraint(equalTo: scrollView.frameLayoutGuide.heightAnchor),
 
             spinnerIndicator.centerXAnchor.constraint(equalTo: contentView.centerXAnchor),
             spinnerIndicator.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
@@ -56,6 +77,7 @@ class MangaPageCollectionViewCell: UICollectionViewCell {
         representedURL = nil
         imageView.image = nil
         spinnerIndicator.stopAnimating()
+        scrollView.setZoomScale(1.0, animated: false)
     }
 
     func update(url: URL?) {
@@ -86,4 +108,17 @@ class MangaPageCollectionViewCell: UICollectionViewCell {
             }
         }
     }
+
+    func resetZoom() {
+        scrollView.setZoomScale(1.0, animated: false)
+    }
+}
+
+extension MangaPageCollectionViewCell: UIScrollViewDelegate {
+    // Tell scrollview which subview should scale when user pinches
+    func viewForZooming(in scrollView: UIScrollView) -> UIView? {
+        return imageView
+    }
+
+
 }
