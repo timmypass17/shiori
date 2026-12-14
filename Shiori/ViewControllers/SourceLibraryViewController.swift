@@ -33,14 +33,33 @@ class SourceLibraryViewController: UIViewController {
         case list
     }
 
-    var dataSource: UICollectionViewDiffableDataSource<Section, MangaType>! = nil
-    var collectionView: UICollectionView! = nil
+    var dataSource: SourceLibraryDataSource! = nil
+
+    private lazy var collectionView: UICollectionView = {
+        let collectionView = UICollectionView(frame: view.bounds, collectionViewLayout: createLayout())
+        collectionView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        collectionView.backgroundColor = UIColor(resource: .background)
+        collectionView.delegate = self
+        return collectionView
+    }()
 
     private var layoutMode: LayoutMode = .grid
 
     let sourceType: SourceType
     let suwayomiClient: SuwayomiClient
 
+    private var mangaType: FetchSourceMangaType = .popular
+    private var mangasTask: Task<Void, Never>?
+    private var page: Int = 1
+    private var hasNextPage: Bool = true
+
+    private let spinnerIndicator: UIActivityIndicatorView = {
+        let spinner = UIActivityIndicatorView(style: .large)
+        spinner.translatesAutoresizingMaskIntoConstraints = false
+        spinner.hidesWhenStopped = true
+        return spinner
+    }()
+    
     init(sourceType: SourceType, suwayomiClient: SuwayomiClient) {
         self.sourceType = sourceType
         self.suwayomiClient = suwayomiClient
@@ -55,9 +74,17 @@ class SourceLibraryViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         navigationItem.title = sourceType.name
-        
-        setupCollectionView()
+        view.addSubview(collectionView)
+
+        collectionView.register(
+            MangaBrowseControlsHeaderView.self,
+            forSupplementaryViewOfKind: UICollectionView.elementKindSectionHeader,
+            withReuseIdentifier: MangaBrowseControlsHeaderView.reuseIdentifier
+        )
+
         setupDataSource()
+
+        loadInitialMangas(mangaType: mangaType)
 
         setupSearch()
 
@@ -70,6 +97,12 @@ class SourceLibraryViewController: UIViewController {
         } else {
             navigationItem.rightBarButtonItem = layoutMenuButton
         }
+
+        view.addSubview(spinnerIndicator)
+        NSLayoutConstraint.activate([
+            spinnerIndicator.centerXAnchor.constraint(equalTo: collectionView.centerXAnchor),
+            spinnerIndicator.centerYAnchor.constraint(equalTo: collectionView.centerYAnchor)
+        ])
     }
 
     private func createLayoutMenu() -> UIMenu {
@@ -135,7 +168,23 @@ extension SourceLibraryViewController {
                     heightDimension: .fractionalWidth(0.45) // 2/3 ratio. notice we used fractionalWidth
                 )
                 let group = NSCollectionLayoutGroup.horizontal(layoutSize: groupSize, subitems: [item])
-                return NSCollectionLayoutSection(group: group)
+
+                let section = NSCollectionLayoutSection(group: group)
+
+                let headerSize = NSCollectionLayoutSize(
+                    widthDimension: .fractionalWidth(1.0),
+                    heightDimension: .estimated(44)
+                )
+                let header = NSCollectionLayoutBoundarySupplementaryItem(
+                    layoutSize: headerSize,
+                    elementKind: UICollectionView.elementKindSectionHeader,
+                    alignment: .top
+                )
+
+                header.pinToVisibleBounds = true
+                section.boundarySupplementaryItems = [header]
+
+                return section
 
             case .list:
                 let config = UICollectionLayoutListConfiguration(appearance: .plain)
@@ -156,19 +205,12 @@ extension SourceLibraryViewController {
 }
 
 extension SourceLibraryViewController {
-    func setupCollectionView() {
-        collectionView = UICollectionView(frame: view.bounds, collectionViewLayout: createLayout())
-        collectionView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        collectionView.backgroundColor = .systemBackground
-        collectionView.delegate = self
-        view.addSubview(collectionView)
-    }
 
     func setupDataSource() {
         let gridCellRegistration = createCellRegistration(for: MangaGridCollectionViewCell.self)
         let listCellRegistration = createCellRegistration(for: MangaListCollectionViewCell.self)
 
-        dataSource = UICollectionViewDiffableDataSource<Section, MangaType>(collectionView: collectionView) {
+        dataSource = SourceLibraryDataSource(collectionView: collectionView) {
             [weak self] (collectionView: UICollectionView, indexPath: IndexPath, manga: MangaType) -> UICollectionViewCell? in
             // dequeueConfiguredReusableCell is modern cell registration (not available to tableview)
             // - no need for reuseidentifier, manual cell registration, manual casting
@@ -180,8 +222,7 @@ extension SourceLibraryViewController {
             }
         }
 
-        // initial data
-        getMangas(type: .popular, page: 1)
+        dataSource.headerDelegate = self
     }
 
     private func createCellRegistration<Cell: MangaCollectionViewCell>(
@@ -199,22 +240,60 @@ extension SourceLibraryViewController {
         }
     }
 
-    func getMangas(type: FetchSourceMangaType, page: Int) {
-        Task {
+    func getMangas(type: FetchSourceMangaType, page: Int, showSpinner: Bool = false) {
+        guard mangasTask == nil, hasNextPage else { return }
+
+        mangasTask = Task {
+            if showSpinner {
+                spinnerIndicator.startAnimating()
+            }
+            defer {
+                spinnerIndicator.stopAnimating()
+                mangasTask = nil
+            }
+
             do {
+                print("timmy fetching..")
                 let response = try await suwayomiClient.fetchSourceManga(source: sourceType.id, type: type, page: page)
-                applySnapshot(mangas: response.mangas)
+                guard !Task.isCancelled else { return } // discard results from cancelled requests
+                print("timmy fetching done")
+
+                appendMangas(response.mangas)
+                hasNextPage = response.hasNextPage
+                self.page = page + 1
             } catch {
                 print("Error fetching manga: \(error)")
             }
         }
     }
 
-    func applySnapshot(mangas: [MangaType]) {
-        var snapshot = NSDiffableDataSourceSnapshot<Section, MangaType>()
-        snapshot.appendSections([.main])
-        snapshot.appendItems(mangas)
+    func appendMangas(_ mangas: [MangaType]) {
+        var snapshot = dataSource.snapshot()
+
+//        if !snapshot.sectionIdentifiers.contains(.main) {
+//            snapshot.appendSections([.main])
+//        }
+
+        snapshot.appendItems(mangas, toSection: .main)
+
         dataSource.apply(snapshot, animatingDifferences: false)
+    }
+}
+
+class SourceLibraryDataSource: UICollectionViewDiffableDataSource<SourceLibraryViewController.Section, MangaType> {
+
+    weak var headerDelegate: MangaBrowseControlsHeaderViewDelegate?
+
+    override func collectionView(_ collectionView: UICollectionView, viewForSupplementaryElementOfKind kind: String, at indexPath: IndexPath) -> UICollectionReusableView {
+        let header = collectionView.dequeueReusableSupplementaryView(
+            ofKind: kind,
+            withReuseIdentifier: MangaBrowseControlsHeaderView.reuseIdentifier,
+            for: indexPath
+        ) as! MangaBrowseControlsHeaderView
+
+        header.delegate = headerDelegate
+//        header.titleLabel.text = "Section \(indexPath.section)"
+        return header
     }
 }
 
@@ -224,5 +303,34 @@ extension SourceLibraryViewController: UICollectionViewDelegate {
             let mangaDetailVC = MangaDetailViewController(suwayomiClient: suwayomiClient, mangaType: manga)
             navigationController?.pushViewController(mangaDetailVC, animated: true)
         }
+    }
+
+    func collectionView(_ collectionView: UICollectionView, willDisplay cell: UICollectionViewCell, forItemAt indexPath: IndexPath) {
+        let threshold = 20
+        guard indexPath.item >= dataSource.snapshot().numberOfItems(inSection: .main) - threshold else { return }
+        getMangas(type: mangaType, page: page)
+    }
+}
+
+extension SourceLibraryViewController: MangaBrowseControlsHeaderViewDelegate {
+    func mangaBrowseControlsHeaderView(_ sender: MangaBrowseControlsHeaderView, didSelectSourceMangaType mangaType: FetchSourceMangaType) {
+        loadInitialMangas(mangaType: mangaType)
+    }
+
+    func loadInitialMangas(mangaType: FetchSourceMangaType) {
+        mangasTask?.cancel()
+        mangasTask = nil
+        self.mangaType = mangaType
+        self.page = 1
+
+        var emptySnapshot = NSDiffableDataSourceSnapshot<Section, MangaType>()
+        emptySnapshot.appendSections([.main])
+        dataSource.apply(emptySnapshot, animatingDifferences: true)
+
+        getMangas(type: mangaType, page: page, showSpinner: true)
+    }
+
+    func mangaBrowseControlsHeaderView(_ sender: MangaBrowseControlsHeaderView, didSelectFilterButton mangaType: FetchSourceMangaType) {
+
     }
 }

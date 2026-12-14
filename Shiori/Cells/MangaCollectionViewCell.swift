@@ -13,14 +13,14 @@ class MangaCollectionViewCell: UICollectionViewCell {
         let imageView = UIImageView()
         imageView.contentMode = .scaleAspectFill
         imageView.clipsToBounds = true  // prevents image overflow
-        imageView.layer.cornerRadius = 12.0
+        imageView.layer.cornerRadius = 8
         return imageView
     }()
 
     let titleLabel: UILabel = {
         let label = UILabel()
         label.textColor = .white
-//        label.font = .preferredFont(forTextStyle: .headline)
+        label.font = .systemFont(ofSize: 15, weight: .semibold)
         label.numberOfLines = 2
         return label
     }()

@@ -42,7 +42,7 @@ class MangaGridCollectionViewCell: MangaCollectionViewCell {
             UIColor.clear.cgColor,
             UIColor.black.withAlphaComponent(0.8).cgColor
         ]
-        gradientLayer.locations = [0.5, 1.0]
+        gradientLayer.locations = [0.65, 1.0]
         coverImageView.layer.addSublayer(gradientLayer)
     }
 
