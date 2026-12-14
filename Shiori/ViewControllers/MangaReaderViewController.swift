@@ -105,6 +105,8 @@ class MangaReaderViewController: UIViewController {
     private let suwayomiClient: SuwayomiClient
     private var chapterPagesTask: Task<Void, Never>?
 
+    var isReaderControlsHidden = false
+
     init(manga: MangaType, currentChapterIndex: Int, chapters: [ChapterType], suwayomiClient: SuwayomiClient) {
         self.manga = manga
         self.currentChapterIndex = currentChapterIndex
@@ -192,17 +194,15 @@ class MangaReaderViewController: UIViewController {
 
     func toggleReaderControls() {
         if let navigationController {
-            let isHidden = navigationController.isNavigationBarHidden
-            navigationController.setNavigationBarHidden(!isHidden, animated: true)
+            navigationController.setNavigationBarHidden(!isReaderControlsHidden, animated: true)
         }
 
         toggleToolbar()
+        isReaderControlsHidden.toggle()
     }
 
     private func toggleToolbar() {
-        let shouldShow = toolbar.isHidden
-
-        if shouldShow {
+        if isReaderControlsHidden {
             toolbar.isHidden = false
             toolbar.alpha = 0
             toolbar.transform = CGAffineTransform(
@@ -216,12 +216,12 @@ class MangaReaderViewController: UIViewController {
             delay: 0,
             options: [.curveEaseInOut, .beginFromCurrentState]
         ) {
-            self.toolbar.alpha = shouldShow ? 1 : 0
-            self.toolbar.transform = shouldShow
+            self.toolbar.alpha = isReaderControlsHidden ? 1 : 0
+            self.toolbar.transform = isReaderControlsHidden
                 ? .identity // reset transform to default state (meaning it returns the toolbar to its original position)
                 : CGAffineTransform(translationX: 0, y: self.toolbar.bounds.height) // move toolbar down
         } completion: { _ in
-            self.toolbar.isHidden = !shouldShow
+//            self.toolbar.isHidden = !shouldShow
         }
     }
 
