@@ -69,8 +69,8 @@ final class SuwayomiClient {
         return try await sourceRepository.getSources()
     }
 
-    func fetchSourceManga(source: String, type: FetchSourceMangaType, page: Int) async throws -> FetchSourceMangaPayload {
-        return try await mangaRepository.fetchSourceManga(source: source, type: type, page: page)
+    func fetchSourceManga(source: String, type: FetchSourceMangaType, query: String?, page: Int) async throws -> FetchSourceMangaPayload {
+        return try await mangaRepository.fetchSourceManga(source: source, type: type, query: query, page: page)
     }
 
     func fetchMangaAndChapters(id: Int, fetchManga: Bool, fetchChapters: Bool) async throws -> FetchMangaAndChaptersPayload {

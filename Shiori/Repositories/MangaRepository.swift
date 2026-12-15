@@ -8,7 +8,7 @@
 import Foundation
 
 protocol MangaRepository: AnyObject {
-    func fetchSourceManga(source: String, type: FetchSourceMangaType, page: Int) async throws -> FetchSourceMangaPayload
+    func fetchSourceManga(source: String, type: FetchSourceMangaType, query: String?, page: Int) async throws -> FetchSourceMangaPayload
     // note: fetchManga is deprecated, use fetchMangaAndChapters instead.
     func fetchMangaAndChapters(id: Int, fetchManga: Bool, fetchChapters: Bool) async throws -> FetchMangaAndChaptersPayload
     func getManga(id: Int) async throws -> MangaType
@@ -26,10 +26,10 @@ class SuwayomiMangaRepository: MangaRepository {
     }
 
     // source is source's id
-    func fetchSourceManga(source: String, type: FetchSourceMangaType, page: Int) async throws -> FetchSourceMangaPayload {
+    func fetchSourceManga(source: String, type: FetchSourceMangaType, query: String?, page: Int) async throws -> FetchSourceMangaPayload {
         let response = try await client.send(
             query: Mutation.fetchSourceManga,
-            variables: FetchSourceMangaVariables(input: .init(source: source, type: type, page: page)),
+            variables: FetchSourceMangaVariables(input: .init(source: source, type: type, query: query, page: page)),
             as: FetchSourceMangaData.self
         )
 

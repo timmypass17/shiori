@@ -40,6 +40,7 @@ class SourceLibraryViewController: UIViewController {
         collectionView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         collectionView.backgroundColor = UIColor(resource: .background)
         collectionView.delegate = self
+        collectionView.keyboardDismissMode = .onDrag
         return collectionView
     }()
 
@@ -49,9 +50,11 @@ class SourceLibraryViewController: UIViewController {
     let suwayomiClient: SuwayomiClient
 
     private var mangaType: FetchSourceMangaType = .popular
+    private var searchTask: Task<Void, Never>?
     private var mangasTask: Task<Void, Never>?
     private var page: Int = 1
     private var hasNextPage: Bool = true
+    private var query: String? = nil
 
     private let spinnerIndicator: UIActivityIndicatorView = {
         let spinner = UIActivityIndicatorView(style: .large)
@@ -142,9 +145,21 @@ class SourceLibraryViewController: UIViewController {
 }
 
 extension SourceLibraryViewController: UISearchResultsUpdating {
+    
     func updateSearchResults(for searchController: UISearchController) {
-        guard let query = searchController.searchBar.text else { return }
-        // Filter your collection/table view data here
+        guard let newQuery = searchController.searchBar.text?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !newQuery.isEmpty,
+              self.query != newQuery
+        else { return }
+
+        self.query = newQuery
+        searchTask?.cancel()
+        searchTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled else { return }
+            self?.loadInitialMangas(mangaType: .search, query: newQuery)
+        }
+
     }
 }
 
@@ -240,7 +255,7 @@ extension SourceLibraryViewController {
         }
     }
 
-    func getMangas(type: FetchSourceMangaType, page: Int, showSpinner: Bool = false) {
+    func getMangas(type: FetchSourceMangaType, query: String? = nil, page: Int, showSpinner: Bool = false) {
         guard mangasTask == nil, hasNextPage else { return }
 
         mangasTask = Task {
@@ -254,7 +269,7 @@ extension SourceLibraryViewController {
 
             do {
                 print("timmy fetching..")
-                let response = try await suwayomiClient.fetchSourceManga(source: sourceType.id, type: type, page: page)
+                let response = try await suwayomiClient.fetchSourceManga(source: sourceType.id, type: type, query: query, page: page)
                 guard !Task.isCancelled else { return } // discard results from cancelled requests
                 print("timmy fetching done")
 
@@ -317,17 +332,18 @@ extension SourceLibraryViewController: MangaBrowseControlsHeaderViewDelegate {
         loadInitialMangas(mangaType: mangaType)
     }
 
-    func loadInitialMangas(mangaType: FetchSourceMangaType) {
+    func loadInitialMangas(mangaType: FetchSourceMangaType, query: String? = nil) {
         mangasTask?.cancel()
         mangasTask = nil
         self.mangaType = mangaType
         self.page = 1
+        self.hasNextPage = true
 
         var emptySnapshot = NSDiffableDataSourceSnapshot<Section, MangaType>()
         emptySnapshot.appendSections([.main])
         dataSource.apply(emptySnapshot, animatingDifferences: true)
 
-        getMangas(type: mangaType, page: page, showSpinner: true)
+        getMangas(type: mangaType, query: query, page: page, showSpinner: true)
     }
 
     func mangaBrowseControlsHeaderView(_ sender: MangaBrowseControlsHeaderView, didSelectFilterButton mangaType: FetchSourceMangaType) {

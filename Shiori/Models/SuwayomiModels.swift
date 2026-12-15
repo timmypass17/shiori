@@ -129,6 +129,7 @@ nonisolated struct FetchSourceMangaVariables: Encodable {
     nonisolated struct FetchSourceMangaInput: Encodable {
         let source: String
         let type: FetchSourceMangaType
+        let query: String?
         let page: Int
     }
 }

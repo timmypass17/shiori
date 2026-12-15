@@ -261,8 +261,10 @@ class MangaReaderViewController: UIViewController {
         guard chapters.indices.contains(index) else { return }
 
         currentChapterIndex = index
+        chapterSelectorButton.update(chapter: currentChapter)
         loadChapter(chapterId: currentChapter.id)
         updateButtons()
+
     }
 
 
@@ -292,7 +294,7 @@ class MangaReaderViewController: UIViewController {
                 currentPageIndex = 0
                 applySnapshot(pages: pages)
                 pageSlider.update(currentPageIndex: 0, pageCount: result.pages.count)
-                chapterSelectorButton.update(chapter: currentChapter)
+//                chapterSelectorButton.update(chapter: currentChapter)
                 // Prefetch 2nd page incase user uses tap gestures
                 prefetchPages(at: [1])
             } catch {
