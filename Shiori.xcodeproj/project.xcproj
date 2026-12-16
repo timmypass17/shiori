@@ -23,6 +23,12 @@
           "target": "Shiori",
           "exclusions": [
             "Info.plist",
+            "ViewControllers/.swift",
+          ],
+        }, {
+          "build-phase": "Shiori/compile-sources",
+          "inclusions": [
+            "ViewControllers/.swift",
           ],
         },
       ],

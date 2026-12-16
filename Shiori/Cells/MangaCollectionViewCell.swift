@@ -14,6 +14,7 @@ class MangaCollectionViewCell: UICollectionViewCell {
         imageView.contentMode = .scaleAspectFill
         imageView.clipsToBounds = true  // prevents image overflow
         imageView.layer.cornerRadius = 8
+        imageView.backgroundColor = .secondarySystemFill
         return imageView
     }()
 
@@ -35,12 +36,12 @@ class MangaCollectionViewCell: UICollectionViewCell {
         imageTask = nil
 
         representedURL = nil
-        coverImageView.image = UIImage(systemName: "book.closed")
+//        coverImageView.image = UIImage(systemName: "book.closed")
     }
 
     func update(title: String, imageURL: URL?) {
         titleLabel.text = title
-        coverImageView.image = UIImage(systemName: "book.closed")
+//        coverImageView.image = UIImage(systemName: "book.closed")
 
         imageTask?.cancel()
         representedURL = imageURL

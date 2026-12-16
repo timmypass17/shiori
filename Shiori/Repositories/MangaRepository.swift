@@ -15,6 +15,8 @@ protocol MangaRepository: AnyObject {
 
     // manga(id:) reads manga data already stored in Suwayomi
     // fetchMangaAndChapters asks Suwayomi to refresh data from the manga's source extension (if flag is true)
+    func getMangas(first: Int, after: String?, filter: MangaFilterInput?, order: [MangaOrderInput]?) async throws -> GetLibraryMangasData
+
 }
 
 class SuwayomiMangaRepository: MangaRepository {
@@ -54,5 +56,15 @@ class SuwayomiMangaRepository: MangaRepository {
         )
 
         return response.manga
+    }
+
+    func getMangas(first: Int, after: String?, filter: MangaFilterInput?, order: [MangaOrderInput]?) async throws -> GetLibraryMangasData {
+        let response = try await client.send(
+            query: Query.mangas,
+            variables: GetLibraryMangasVariables(first: first, after: after, filter: filter, order: order),
+            as: GetLibraryMangasData.self
+        )
+
+        return response
     }
 }

@@ -187,30 +187,45 @@ class MangaInfoHeaderView: UIView {
         return hstack
     }()
 
-    let libraryButton: UIControl = {
-        // TODO: In library
-        let button = MangaActionButton(title: "Add to Library", image: UIImage(systemName: "heart"))
+    var libraryButton: IconLabelButton = {
+        let button = IconLabelButton()
+        button.update(name: "-", image: UIImage(systemName: "heart")!)
         return button
     }()
 
     let refreshButton: UIControl = {
-        let button = MangaActionButton(title: "27 days", image: UIImage(systemName: "hourglass"))
+//        let button = MangaActionButton(title: "N/A", image: UIImage(systemName: "hourglass"))
+//        return button
+        let button = IconLabelButton()
+        button.update(name: "N/A", image: UIImage(systemName: "hourglass")!)
         return button
     }()
 
     let trackerButton: UIControl = {
-        let button = MangaActionButton(title: "Tracking", image: UIImage(systemName: "arrow.trianglehead.2.counterclockwise"))
+//        let button = MangaActionButton(title: "Tracking", image: UIImage(systemName: "arrow.trianglehead.2.counterclockwise"))
+//        return button
+        let button = IconLabelButton()
+        button.update(name: "Tracking", image: UIImage(systemName: "arrow.trianglehead.2.counterclockwise")!)
         return button
     }()
 
     let webViewButton: UIControl = {
-        // TODO: globe icon is different
-        let button = MangaActionButton(title: "WebView", image: UIImage(systemName: "globe.americas.fill"))
+//        let button = MangaActionButton(title: "WebView", image: UIImage(systemName: "globe.americas.fill"))
+//        return button
+        let button = IconLabelButton()
+        button.update(name: "WebView", image: UIImage(systemName: "globe.americas.fill")!)
         return button
     }()
 
     let readButton: UIButton = {
-        var config = UIButton.Configuration.filled()
+        var config: UIButton.Configuration
+
+        if #available(iOS 26.0, *) {
+            config = UIButton.Configuration.prominentGlass()
+        } else {
+            config = UIButton.Configuration.plain()
+        }
+
         config.title = "Start reading"
         config.baseBackgroundColor = .tintColor
         config.baseForegroundColor = .white
@@ -252,6 +267,7 @@ class MangaInfoHeaderView: UIView {
         scrollView.showsHorizontalScrollIndicator = false
         scrollView.alwaysBounceHorizontal = true
         scrollView.alwaysBounceVertical = false
+        scrollView.clipsToBounds = false
 //        scrollView.directionalLockEnabled = true
         return scrollView
     }()
@@ -359,8 +375,8 @@ class MangaInfoHeaderView: UIView {
         NSLayoutConstraint.activate([
             container.topAnchor.constraint(equalTo: layoutMarginsGuide.topAnchor),
             container.bottomAnchor.constraint(equalTo: layoutMarginsGuide.bottomAnchor),
-            container.leadingAnchor.constraint(equalTo: layoutMarginsGuide.leadingAnchor),
-            container.trailingAnchor.constraint(equalTo: layoutMarginsGuide.trailingAnchor)
+            container.leadingAnchor.constraint(equalTo: layoutMarginsGuide.leadingAnchor, constant: 8),
+            container.trailingAnchor.constraint(equalTo: layoutMarginsGuide.trailingAnchor, constant: -8)
         ])
 
         setupDescriptionGradient()
@@ -455,8 +471,9 @@ class MangaInfoHeaderView: UIView {
     }
 
     func update(manga: MangaType) {
-        titleLabel.text = manga.title
+        updateTitle(title: manga.title)
         authorLabel.text = manga.author
+
 
         if let artist = manga.artist {
             artistLabel.text = artist
@@ -467,6 +484,13 @@ class MangaInfoHeaderView: UIView {
 //            artistContainer.removeFromSuperview()
         }
 
+        libraryButton.isSelected = manga.inLibrary
+
+        libraryButton.update(
+            name: manga.inLibrary ? "In Library" : "Add to Libray",
+            image: manga.inLibrary ? UIImage(systemName: "heart.fill")! : UIImage(systemName: "heart")!
+        )
+
         statusLabel.text = manga.status.rawValue.capitalized
         sourceLabel.text = "Weeb Central" // TODO: Pass SourceType
         
@@ -476,7 +500,7 @@ class MangaInfoHeaderView: UIView {
         paragraphStyle.maximumLineHeight = 20
 
         descriptionLabel.attributedText = NSAttributedString(
-            string:  manga.description ?? "",
+            string: manga.description ?? "",
             attributes: [.paragraphStyle: paragraphStyle]
         )
 
@@ -493,9 +517,19 @@ class MangaInfoHeaderView: UIView {
             genresContainer.addArrangedSubview(genreButton)
         }
 
+        updateThumbnail(thumbnailUrl: manga.thumbnailUrl)
+    }
+
+    func updateTitle(title: String) {
+        titleLabel.text = title
+    }
+
+    func updateThumbnail(thumbnailUrl: String?) {
         imageTask?.cancel()
 
-        guard let url = manga.thumbnailUrl.flatMap({ URL(string: "\(SuwayomiClient.baseUrl)\($0)") }) else {
+        guard coverImageView.image == nil,
+              let url = thumbnailUrl.flatMap({ URL(string: "\(SuwayomiClient.baseUrl)\($0)") })
+                else {
             return
         }
 

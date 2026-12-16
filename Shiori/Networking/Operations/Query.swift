@@ -70,4 +70,33 @@ enum Query {
         }
     }
     """
+
+    static let mangas =
+    """
+    query GetLibraryMangas(
+        $first: Int!
+        $after: Cursor
+        $filter: MangaFilterInput
+        $order: [MangaOrderInput!]
+    ) {
+        mangas(
+            filter: $filter
+            first: $first
+            after: $after
+            order: $order
+        ) {
+            nodes {
+                id
+                title
+                thumbnailUrl
+                inLibrary
+            }
+            pageInfo {
+                hasNextPage
+                endCursor
+            }
+            totalCount
+        }
+    }
+    """
 }

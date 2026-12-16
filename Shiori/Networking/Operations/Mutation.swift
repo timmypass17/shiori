@@ -64,7 +64,10 @@ enum Mutation {
             fetchSourceManga(input: $input) {
                 hasNextPage
                 mangas {
-                    ...MangaFields
+                    id
+                    title
+                    thumbnailUrl
+                    inLibrary
 
                     lastReadChapter {
                         ...ChapterFields
@@ -76,7 +79,6 @@ enum Mutation {
             }
         }
         
-        \(GraphQLFragments.mangaFields)
         \(GraphQLFragments.chapterFields)
         """
 

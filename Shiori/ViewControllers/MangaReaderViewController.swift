@@ -72,7 +72,7 @@ class MangaReaderViewController: UIViewController {
             options.append(option)
         }
 
-        let menu = UIMenu(title: self.manga.title, children: options)
+        let menu = UIMenu(title: self.mangaTitle, children: options)
 
         let chapterSelectorButton = ChapterSelectorButton(frame: .zero)
         chapterSelectorButton.menu = menu
@@ -92,7 +92,7 @@ class MangaReaderViewController: UIViewController {
 
     private var dataSource: UICollectionViewDiffableDataSource<Section, String>!
 
-    private let manga: MangaType
+    private let mangaTitle: String
     private var chapters: [ChapterType]
     private var currentChapterIndex: Int = 0
     private var currentChapter: ChapterType {
@@ -107,8 +107,8 @@ class MangaReaderViewController: UIViewController {
 
     var isReaderControlsHidden = false
 
-    init(manga: MangaType, currentChapterIndex: Int, chapters: [ChapterType], suwayomiClient: SuwayomiClient) {
-        self.manga = manga
+    init(mangaTitle: String, currentChapterIndex: Int, chapters: [ChapterType], suwayomiClient: SuwayomiClient) {
+        self.mangaTitle = mangaTitle
         self.currentChapterIndex = currentChapterIndex
         self.chapters = chapters
         self.suwayomiClient = suwayomiClient
@@ -139,6 +139,7 @@ class MangaReaderViewController: UIViewController {
 
         setupDataSource()
         loadChapter(chapterId: currentChapter.id)
+        chapterSelectorButton.update(chapter: currentChapter)
 
         view.addSubview(toolbar)
         view.addSubview(spinnerIndicator)

@@ -44,7 +44,8 @@ class MangaDetailViewController: UIViewController {
         case main
     }
 
-    var manga: MangaType
+    var mangaSummary: MangaSummary
+    var manga: MangaType?
     var dataSource: UITableViewDiffableDataSource<Section, ChapterType>! = nil
 
     let suwayomiClient: SuwayomiClient
@@ -53,9 +54,9 @@ class MangaDetailViewController: UIViewController {
     private let backgroundGradientLayer = CAGradientLayer()
     private var isShowingNavigationTitle = false
 
-    init(suwayomiClient: SuwayomiClient, mangaType: MangaType) {
+    init(suwayomiClient: SuwayomiClient, mangaSummary: MangaSummary) {
         self.suwayomiClient = suwayomiClient
-        self.manga = mangaType
+        self.mangaSummary = mangaSummary
         super.init(nibName: nil, bundle: nil)
         view.backgroundColor = UIColor(resource: .background)
     }
@@ -87,16 +88,20 @@ class MangaDetailViewController: UIViewController {
             tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor)
         ])
 
-        setupDataSource()
-        fetchMangaAndChapters()
-
         tableView.tableHeaderView = mangaHeaderView
         mangaHeaderView.onHeightChange = { [weak self] in
             self?.updateTableHeaderHeight()
         }
 
-        updateTableHeader()
-        updateBackgroundImage(for: manga)
+//        self.updateTableHeader(manga: response.manga)
+
+        updateTableHeader(mangaSummary: mangaSummary)
+
+        setupDataSource()
+        fetchMangaAndChapters()
+
+//        updateTableHeader()
+        updateBackgroundImage(thumbnailUrl: mangaSummary.thumbnailUrl)
         setupDescriptionGradient()
     }
 
@@ -118,7 +123,7 @@ class MangaDetailViewController: UIViewController {
         // Only update navigation bar when visibility changes.
         if shouldShowTitle != isShowingNavigationTitle {
             isShowingNavigationTitle = shouldShowTitle
-            navigationItem.title = shouldShowTitle ? manga.title : nil
+            navigationItem.title = shouldShowTitle ? mangaSummary.title : nil
         }
 
         backgroundImageView.transform = CGAffineTransform(
@@ -127,14 +132,17 @@ class MangaDetailViewController: UIViewController {
         )
     }
 
-    private func updateBackgroundImage(for manga: MangaType) {
+    private func updateBackgroundImage(thumbnailUrl: String?) {
+        guard let thumbnailUrl,
+              let url = URL(string: "\(SuwayomiClient.baseUrl)\(thumbnailUrl)")
+                else {
+            return
+        }
         backgroundImageTask?.cancel()
-
-        guard let thumbnailUrl = manga.thumbnailUrl.flatMap({ URL(string: "\(SuwayomiClient.baseUrl)\($0)") }) else { return }
 
         backgroundImageTask = Task { [weak self] in
             do {
-                let image = try await ImageCache.shared.image(for: thumbnailUrl)
+                let image = try await ImageCache.shared.image(for: url)
 
                 guard !Task.isCancelled, let self else {
                     return
@@ -193,9 +201,12 @@ class MangaDetailViewController: UIViewController {
         tableView.tableHeaderView = header
     }
 
-    private func updateTableHeader() {
+    private func updateTableHeader(manga: MangaType) {
         mangaHeaderView.update(manga: manga)
+        updateMangaHeaderViewFrame()
+    }
 
+    private func updateMangaHeaderViewFrame() {
         let width = tableView.bounds.width
 
         let targetSize = CGSize(
@@ -215,8 +226,12 @@ class MangaDetailViewController: UIViewController {
             width: width,
             height: fittingSize.height
         )
+    }
 
-        tableView.tableHeaderView = mangaHeaderView
+    private func updateTableHeader(mangaSummary: MangaSummary) {
+        mangaHeaderView.updateTitle(title: mangaSummary.title)
+        mangaHeaderView.updateThumbnail(thumbnailUrl: mangaSummary.thumbnailUrl)
+        updateMangaHeaderViewFrame()
     }
 
     private func setupDataSource() {
@@ -231,9 +246,13 @@ class MangaDetailViewController: UIViewController {
     private func fetchMangaAndChapters() {
         Task {
             do {
-                let response = try await suwayomiClient.fetchMangaAndChapters(id: manga.id, fetchManga: true, fetchChapters: true)
+                let response = try await suwayomiClient.fetchMangaAndChapters(
+                    id: mangaSummary.id,
+                    fetchManga: true,
+                    fetchChapters: true
+                )
                 self.manga = response.manga
-                self.updateTableHeader()
+                self.updateTableHeader(manga: response.manga)
                 applySnapshot(chapters: response.chapters)
             } catch {
                 print("Error fetching manga and chapters: \(error)")
@@ -277,9 +296,8 @@ extension MangaDetailViewController: UITableViewDelegate {
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         let chapters = dataSource.snapshot().itemIdentifiers(inSection: .main)
         let mangaReaderVC = MangaReaderViewController(
-            manga: manga,
-            currentChapterIndex: indexPath.row
-            ,
+            mangaTitle: mangaSummary.title,
+            currentChapterIndex: indexPath.row,
             chapters: chapters,
             suwayomiClient: suwayomiClient
         )

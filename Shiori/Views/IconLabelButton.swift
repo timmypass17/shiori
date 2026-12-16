@@ -1,5 +1,5 @@
 //
-//  MangaActionButton.swift
+//  IconLabelButton.swift
 //  Shiori
 //
 //  Created by Timmy Nguyen on 12/10/26.
@@ -7,7 +7,7 @@
 
 import UIKit
 
-class MangaActionButton: UIControl {
+class IconLabelButton: UIButton {
 
     let iconImageView: UIImageView = {
         let imageView = UIImageView()
@@ -38,11 +38,8 @@ class MangaActionButton: UIControl {
         return vstack
     }()
 
-    init(title: String, image: UIImage?) {
+    override init(frame: CGRect) {
         super.init(frame: .zero)
-
-        nameLabel.text = title
-        iconImageView.image = image
 
         container.addArrangedSubview(iconImageView)
         container.addArrangedSubview(nameLabel)
@@ -59,5 +56,14 @@ class MangaActionButton: UIControl {
     
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    func update(name: String, image: UIImage) {
+        nameLabel.text = name
+        iconImageView.image = image
+
+        let color = isSelected ? UIColor.accent : UIColor.label.withAlphaComponent(0.38)
+        iconImageView.tintColor = color
+        nameLabel.textColor = color
     }
 }

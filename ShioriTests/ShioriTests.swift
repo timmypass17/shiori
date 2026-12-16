@@ -67,6 +67,7 @@ struct ShioriTests {
         let payload = try await suwayomiClient.fetchSourceManga(
             source: weebCentralSourceId,
             type: .popular,
+            query: nil,
             page: 1
         )
 
@@ -95,5 +96,21 @@ struct ShioriTests {
 
         #expect(payload.chapter.id == 3018)
         #expect(payload.pages.count > 0)
+    }
+
+    @Test func getMangasTest() async throws {
+        let response = try await suwayomiClient.getMangas(
+            first: 10,
+            after: nil,
+            filter: .init(inLibrary: .init(equalTo: true)),
+            order: [
+                .init(
+                    by: .in_library_at,
+                    byType: .desc_nulls_last
+                )
+            ]
+        )
+
+        #expect(response.mangas.nodes.contains(where: { $0.title == "One Piece" }))
     }
 }

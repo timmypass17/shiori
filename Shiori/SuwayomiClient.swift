@@ -84,4 +84,8 @@ final class SuwayomiClient {
     func fetchChapterPages(chapterId: Int) async throws -> FetchChapterPagesPayload {
         return try await pageRespository.fetchChapterPages(chapterId: chapterId)
     }
+
+    func getMangas(first: Int, after: String?, filter: MangaFilterInput?, order: [MangaOrderInput]?) async throws -> GetLibraryMangasData {
+        return try await mangaRepository.getMangas(first: first, after: after, filter: filter, order: order)
+    }
 }

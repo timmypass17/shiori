@@ -28,7 +28,7 @@ class MainTabBarController: UITabBarController {
     }
 
     private func setupTabs() {
-        let libraryVC = LibraryViewController()
+        let libraryVC = MangaLibraryViewController(suwayomiClient: suwayomiClient)
 
         let browseVC = BrowseViewController(
             suwayomiClient: suwayomiClient,

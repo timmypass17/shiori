@@ -139,7 +139,8 @@ nonisolated struct FetchSourceMangaData: Decodable {
 }
 
 nonisolated struct FetchSourceMangaPayload: Decodable {
-    let mangas: [MangaType]
+//    let mangas: [MangaType]
+    let mangas: [MangaSummary]
     let hasNextPage: Bool
 }
 
@@ -151,6 +152,11 @@ enum MangaStatus: String, Decodable {
     case publishing_finished = "PUBLISHING_FINISHED"
     case cancelled = "CANCELLED"
     case on_hiatus = "ON_HIATUS"
+}
+
+protocol MangaDisplayable: Hashable {
+    var title: String { get }
+    var thumbnailUrl: String? { get }
 }
 
 nonisolated struct MangaType: Decodable, Hashable {
@@ -261,4 +267,62 @@ nonisolated struct FetchChapterPagesData: Decodable {
 nonisolated struct FetchChapterPagesPayload: Decodable {
     let pages: [String]
     let chapter: ChapterType
+}
+
+nonisolated struct MangaFilterInput: Encodable {
+    let inLibrary: BooleanFilterInput?
+}
+
+nonisolated struct BooleanFilterInput: Encodable {
+    let equalTo: Bool?
+}
+
+nonisolated struct MangaOrderInput: Encodable {
+    let by: MangaOrderBy
+    let byType: SortOrder?
+}
+
+enum MangaOrderBy: String, Encodable {
+    case id = "ID"
+    case title = "TITLE"
+    case in_library_at = "IN_LIBRARY_AT"
+    case last_fetched_at = "LAST_FETCHED_AT"
+}
+
+enum SortOrder: String, Encodable {
+    case asc = "ASC"
+    case desc = "DESC"
+    case asc_nulls_first = "ASC_NULLS_FIRST"
+    case desc_nulls_first = "DESC_NULLS_FIRST"
+    case asc_nulls_last = "ASC_NULLS_LAST"
+    case desc_nulls_last = "DESC_NULLS_LAST"
+}
+
+nonisolated struct GetLibraryMangasVariables: Encodable {
+    let first: Int
+    let after: String?
+    let filter: MangaFilterInput?
+    let order: [MangaOrderInput]?
+}
+
+nonisolated struct GetLibraryMangasData: Decodable {
+    let mangas: MangaSummaryNodeList
+}
+
+nonisolated struct MangaSummaryNodeList: NodeList {
+    let nodes: [MangaSummary]
+    let pageInfo: PageInfo
+}
+
+// subset of MangaType
+nonisolated struct MangaSummary: Identifiable, Decodable, MangaDisplayable {
+    let id: Int
+    let title: String
+    let thumbnailUrl: String?
+    let inLibrary: Bool
+}
+
+nonisolated struct PageInfo: Decodable {
+    let hasNextPage: Bool
+    let endCursor: String?
 }

@@ -12,7 +12,13 @@ class GenreButton: UIButton {
     init(title: String) {
         super.init(frame: .zero)
 
-        var config = UIButton.Configuration.filled()
+        var config: UIButton.Configuration
+
+        if #available(iOS 26.0, *) {
+            config = UIButton.Configuration.glass()
+        } else {
+            config = UIButton.Configuration.plain()
+        }
         config.title = title
 
         config.baseForegroundColor = .label
@@ -25,9 +31,10 @@ class GenreButton: UIButton {
 
         config.background.backgroundColor = .clear
 //        config.background.strokeColor = UIColor.tintColor.withAlphaComponent(0.35)
-        config.background.strokeColor = .secondaryLabel
-        config.background.strokeWidth = 1.0
-        config.background.cornerRadius = 8
+//        config.background.strokeColor = .secondaryLabel
+//        config.background.strokeWidth = 1.0
+//        config.background.cornerRadius = 8
+        config.cornerStyle = .small
 
         config.contentInsets = NSDirectionalEdgeInsets(
             top: 0,
