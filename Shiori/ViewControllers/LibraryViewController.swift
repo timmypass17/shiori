@@ -120,8 +120,28 @@ class LibraryViewController<Item: MangaDisplayable>: UIViewController, UICollect
     }
 
     func setupDataSource() {
-        let gridCellRegistration = createCellRegistration(for: MangaGridCollectionViewCell.self)
-        let listCellRegistration = createCellRegistration(for: MangaListCollectionViewCell.self)
+        let gridCellRegistration = UICollectionView.CellRegistration<MangaGridCollectionViewCell, Item> { cell, indexPath, manga in
+            let imageURL = manga.thumbnailUrl.flatMap {
+                URL(string: "\(SuwayomiClient.baseUrl)\($0)")
+            }
+
+            cell.update(
+                title: manga.title,
+                imageURL: imageURL,
+                unreadCount: manga.unreadCount,
+                showUnreadCount: self.showsUnreadCount(for: .grid)
+            )
+        }
+        let listCellRegistration = UICollectionView.CellRegistration<MangaListCollectionViewCell, Item> { cell, indexPath, manga in
+            let imageURL = manga.thumbnailUrl.flatMap {
+                URL(string: "\(SuwayomiClient.baseUrl)\($0)")
+            }
+
+            cell.update(
+                title: manga.title,
+                imageURL: imageURL
+            )
+        }
 
         dataSource = MangaDataSource<Item>(collectionView: collectionView) {
             [weak self] (collectionView: UICollectionView, indexPath: IndexPath, manga: Item) -> UICollectionViewCell? in
@@ -136,18 +156,12 @@ class LibraryViewController<Item: MangaDisplayable>: UIViewController, UICollect
         }
     }
 
-    func createCellRegistration<Cell: MangaCollectionViewCell>(
-        for cellType: Cell.Type
-    ) -> UICollectionView.CellRegistration<Cell, Item> {
-        UICollectionView.CellRegistration<Cell, Item> { cell, indexPath, manga in
-            let imageURL = manga.thumbnailUrl.flatMap {
-                URL(string: "\(SuwayomiClient.baseUrl)\($0)")
-            }
-
-            cell.update(
-                title: manga.title,
-                imageURL: imageURL
-            )
+    func showsUnreadCount(for layoutMode: LayoutMode) -> Bool {
+        switch layoutMode {
+        case .grid:
+            return true
+        case .list:
+            return false
         }
     }
 

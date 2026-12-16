@@ -41,7 +41,6 @@ class MangaCollectionViewCell: UICollectionViewCell {
 
     func update(title: String, imageURL: URL?) {
         titleLabel.text = title
-//        coverImageView.image = UIImage(systemName: "book.closed")
 
         imageTask?.cancel()
         representedURL = imageURL

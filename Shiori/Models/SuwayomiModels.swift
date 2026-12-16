@@ -157,6 +157,7 @@ enum MangaStatus: String, Decodable {
 protocol MangaDisplayable: Hashable {
     var title: String { get }
     var thumbnailUrl: String? { get }
+    var unreadCount: Int { get }
 }
 
 nonisolated struct MangaType: Decodable, Hashable {
@@ -320,6 +321,7 @@ nonisolated struct MangaSummary: Identifiable, Decodable, MangaDisplayable {
     let title: String
     let thumbnailUrl: String?
     let inLibrary: Bool
+    let unreadCount: Int
 }
 
 nonisolated struct PageInfo: Decodable {

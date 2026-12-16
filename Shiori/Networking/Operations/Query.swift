@@ -90,6 +90,7 @@ enum Query {
                 title
                 thumbnailUrl
                 inLibrary
+                unreadCount
             }
             pageInfo {
                 hasNextPage

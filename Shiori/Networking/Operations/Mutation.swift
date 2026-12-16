@@ -68,6 +68,7 @@ enum Mutation {
                     title
                     thumbnailUrl
                     inLibrary
+                    unreadCount
 
                     lastReadChapter {
                         ...ChapterFields

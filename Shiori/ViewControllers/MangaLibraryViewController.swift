@@ -48,9 +48,9 @@ class MangaLibraryViewController: LibraryViewController<MangaSummary> {
         } else {
             navigationItem.rightBarButtonItems = [moreButton, sortButton]
         }
-
     }
     
+
     func loadInitialMangas(first: Int, after: String?, filter: MangaFilterInput?, order: [MangaOrderInput]?) {
         mangasTask?.cancel()
         mangasTask = nil

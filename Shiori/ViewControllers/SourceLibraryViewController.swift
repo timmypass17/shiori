@@ -161,6 +161,10 @@ class SourceLibraryViewController: LibraryViewController<MangaSummary> {
         guard indexPath.item >= dataSource.snapshot().numberOfItems(inSection: .main) - threshold else { return }
         getMangas(type: mangaType, query: query, page: page)
     }
+
+    override func showsUnreadCount(for layoutMode: LayoutMode) -> Bool {
+        return false
+    }
 }
 
 extension SourceLibraryViewController {
@@ -257,7 +261,6 @@ extension SourceLibraryViewController {
 
         dataSource.apply(snapshot, animatingDifferences: false)
     }
-    
 }
 
 //class SourceLibraryDataSource: UICollectionViewDiffableDataSource<MangaListViewController<MangaSummary>.Section, MangaSummary> {
