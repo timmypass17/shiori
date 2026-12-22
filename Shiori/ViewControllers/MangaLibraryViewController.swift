@@ -93,8 +93,8 @@ class MangaLibraryViewController: LibraryViewController<MangaSummary> {
         dataSource.apply(snapshot, animatingDifferences: false)
     }
 
-    override func updateSearchResults(for searchController: UISearchController) {
-        
+    override func searchBarSearchButtonClicked(_ searchBar: UISearchBar) {
+        // TODO: Filter user library
     }
 
     override func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {

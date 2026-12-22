@@ -120,8 +120,8 @@ class SourceLibraryViewController: LibraryViewController<MangaSummary> {
 //        definesPresentationContext = true
 //    }
 
-    override func updateSearchResults(for searchController: UISearchController) {
-        let searchText = searchController.searchBar.text?
+    override func searchBarSearchButtonClicked(_ searchBar: UISearchBar) {
+        let searchText = searchBar.text?
             .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
 
         let newQuery = searchText.isEmpty ? nil : searchText
