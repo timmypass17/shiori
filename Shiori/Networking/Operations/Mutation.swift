@@ -133,6 +133,19 @@ enum Mutation {
     
     \(GraphQLFragments.chapterFields)
     """
+
+    static let updateManga =
+    """
+    mutation updateManga($input: UpdateMangaInput!) {
+        updateManga(input: $input) {
+            manga {
+                ...MangaFields
+            }
+        }
+    }
+    
+    \(GraphQLFragments.mangaFields)
+    """
 }
 
 enum GraphQLFragments {

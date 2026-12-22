@@ -34,12 +34,15 @@ class IconLabelButton: UIButton {
         // default is fill, which tries to make every arranged subview fill the stack view's width, making the image large
         vstack.alignment = .center
         vstack.spacing = 4
+        // UIStackView.isUserInteractionEnabled defaults to true, it can become the hit-tested view instead of the button.
+        // When set to false, the view ignores touch events and removes itself from hit-testing. Any touches on that view pass straight through to whatever view is underneath it in the view hierarchy.
+        vstack.isUserInteractionEnabled = false
         vstack.translatesAutoresizingMaskIntoConstraints = false
         return vstack
     }()
 
     override init(frame: CGRect) {
-        super.init(frame: .zero)
+        super.init(frame: frame)
 
         container.addArrangedSubview(iconImageView)
         container.addArrangedSubview(nameLabel)

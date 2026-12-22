@@ -328,3 +328,24 @@ nonisolated struct PageInfo: Decodable {
     let hasNextPage: Bool
     let endCursor: String?
 }
+
+nonisolated struct UpdateMangaVariables: Encodable {
+    let input: UpdateMangaInput
+}
+
+nonisolated struct UpdateMangaInput: Encodable {
+    let id: Int
+    let patch: UpdateMangaPatchInput
+}
+
+nonisolated struct UpdateMangaPatchInput: Encodable {
+    let inLibrary: Bool
+}
+
+nonisolated struct UpdateMangaData: Decodable {
+    let updateManga: UpdateMangaPayload
+}
+
+nonisolated struct UpdateMangaPayload: Decodable {
+    let manga: MangaType
+}

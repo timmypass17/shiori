@@ -113,4 +113,11 @@ struct ShioriTests {
 
         #expect(response.mangas.nodes.contains(where: { $0.title == "One Piece" }))
     }
+
+    @Test func updateMangaTest() async throws {
+        let response = try await suwayomiClient.updateManga(id: 1, inLibrary: true)
+
+        #expect(response.title == "One Piece")
+        #expect(response.inLibrary == true)
+    }
 }

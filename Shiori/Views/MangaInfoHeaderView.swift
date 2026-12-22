@@ -7,6 +7,10 @@
 
 import UIKit
 
+protocol MangaInfoHeaderViewDelegate: AnyObject {
+    func mangaInfoHeaderView(_ headerView: MangaInfoHeaderView, didTapLibraryButton: Bool)
+}
+
 class MangaInfoHeaderView: UIView {
     let titleLabel: UILabel = {
         let label = UILabel()
@@ -187,9 +191,13 @@ class MangaInfoHeaderView: UIView {
         return hstack
     }()
 
-    var libraryButton: IconLabelButton = {
+    lazy var libraryButton: IconLabelButton = {
         let button = IconLabelButton()
         button.update(name: "-", image: UIImage(systemName: "heart")!)
+        button.addAction(UIAction { [weak self] _ in
+            guard let self else { return }
+            self.delegate?.mangaInfoHeaderView(self, didTapLibraryButton: true)
+        }, for: .touchUpInside)
         return button
     }()
 
@@ -292,6 +300,8 @@ class MangaInfoHeaderView: UIView {
     private var descriptionToggleBottomConstraint: NSLayoutConstraint!
 
     private var imageTask: Task<Void, Never>?
+
+    weak var delegate: MangaInfoHeaderViewDelegate?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -484,12 +494,7 @@ class MangaInfoHeaderView: UIView {
 //            artistContainer.removeFromSuperview()
         }
 
-        libraryButton.isSelected = manga.inLibrary
-
-        libraryButton.update(
-            name: manga.inLibrary ? "In Library" : "Add to Libray",
-            image: manga.inLibrary ? UIImage(systemName: "heart.fill")! : UIImage(systemName: "heart")!
-        )
+        updateInLibraryButton(inLibrary: manga.inLibrary)
 
         statusLabel.text = manga.status.rawValue.capitalized
         sourceLabel.text = "Weeb Central" // TODO: Pass SourceType
@@ -553,5 +558,14 @@ class MangaInfoHeaderView: UIView {
                 print("Failed to load thumbnail: \(error)")
             }
         }
+    }
+
+    func updateInLibraryButton(inLibrary: Bool) {
+        libraryButton.isSelected = inLibrary
+
+        libraryButton.update(
+            name: inLibrary ? "In Library" : "Add to Libray",
+            image: inLibrary ? UIImage(systemName: "heart.fill")! : UIImage(systemName: "heart")!
+        )
     }
 }

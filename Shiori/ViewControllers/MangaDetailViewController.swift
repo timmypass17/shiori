@@ -38,7 +38,11 @@ class MangaDetailViewController: UIViewController {
         return imageView
     }()
 
-    private let mangaHeaderView = MangaInfoHeaderView()
+    private lazy var mangaHeaderView: MangaInfoHeaderView = {
+        let headerView = MangaInfoHeaderView()
+        headerView.delegate = self
+        return headerView
+    }()
 
     enum Section: nonisolated Hashable, Sendable {
         case main
@@ -303,5 +307,25 @@ extension MangaDetailViewController: UITableViewDelegate {
         )
         mangaReaderVC.hidesBottomBarWhenPushed = true
         navigationController?.pushViewController(mangaReaderVC, animated: true)
+    }
+}
+
+extension MangaDetailViewController: MangaInfoHeaderViewDelegate {
+    func mangaInfoHeaderView(_ headerView: MangaInfoHeaderView, didTapLibraryButton: Bool) {
+        guard let manga else { return }
+        Task {
+            do {
+                let updatedManga = try await suwayomiClient.updateManga(
+                    id: manga.id,
+                    inLibrary: !manga.inLibrary
+                )
+
+                self.manga = updatedManga
+
+                mangaHeaderView.updateInLibraryButton(inLibrary: updatedManga.inLibrary)
+            } catch {
+                print("Failed to update manga: \(error)")
+            }
+        }
     }
 }
