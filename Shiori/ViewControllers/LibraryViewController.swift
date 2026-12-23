@@ -12,7 +12,7 @@ enum LayoutMode {
     case list
 }
 
-class LibraryViewController<Item: MangaDisplayable>: UIViewController, UICollectionViewDelegate, UISearchBarDelegate, UISearchResultsUpdating {
+class LibraryViewController<T: MangaDisplayable>: UIViewController, UICollectionViewDelegate, UISearchBarDelegate, UISearchResultsUpdating {
 
     lazy var collectionView: UICollectionView = {
         let collectionView = UICollectionView(frame: .zero, collectionViewLayout: createLayout(layoutMode: .grid, showsHeader: false))
@@ -38,9 +38,14 @@ class LibraryViewController<Item: MangaDisplayable>: UIViewController, UICollect
         case main
     }
 
+    enum Item: nonisolated Hashable {
+        case content(T)
+        case loading
+    }
+
     var layoutMode: LayoutMode = .grid
 
-    var dataSource: MangaDataSource<Item>!
+    var dataSource: MangaDataSource<T>!
 
     let suwayomiClient: SuwayomiClient
 
@@ -120,7 +125,8 @@ class LibraryViewController<Item: MangaDisplayable>: UIViewController, UICollect
     }
 
     func setupDataSource() {
-        let gridCellRegistration = UICollectionView.CellRegistration<MangaGridCollectionViewCell, Item> { cell, indexPath, manga in
+        let gridCellRegistration = UICollectionView.CellRegistration<MangaGridCollectionViewCell, T> { cell, indexPath, manga in
+
             let imageURL = manga.thumbnailUrl.flatMap {
                 URL(string: "\(SuwayomiClient.baseUrl)\($0)")
             }
@@ -132,7 +138,8 @@ class LibraryViewController<Item: MangaDisplayable>: UIViewController, UICollect
                 showUnreadCount: self.showsUnreadCount(for: .grid)
             )
         }
-        let listCellRegistration = UICollectionView.CellRegistration<MangaListCollectionViewCell, Item> { cell, indexPath, manga in
+        let listCellRegistration = UICollectionView.CellRegistration<MangaListCollectionViewCell, T> { cell, indexPath, manga in
+
             let imageURL = manga.thumbnailUrl.flatMap {
                 URL(string: "\(SuwayomiClient.baseUrl)\($0)")
             }
@@ -142,16 +149,24 @@ class LibraryViewController<Item: MangaDisplayable>: UIViewController, UICollect
                 imageURL: imageURL
             )
         }
+        let loadingRegistration = UICollectionView.CellRegistration<LoadingCell, Void> { cell, _, _ in
+            cell.startAnimating()
+        }
 
-        dataSource = MangaDataSource<Item>(collectionView: collectionView) {
-            [weak self] (collectionView: UICollectionView, indexPath: IndexPath, manga: Item) -> UICollectionViewCell? in
+        dataSource = MangaDataSource<T>(collectionView: collectionView) {
+            [weak self] (collectionView: UICollectionView, indexPath: IndexPath, item: Item) -> UICollectionViewCell? in
             // dequeueConfiguredReusableCell is modern cell registration (not available to tableview)
             // - no need for reuseidentifier, manual cell registration, manual casting
 
-            if self?.layoutMode == .grid {
-                return collectionView.dequeueConfiguredReusableCell(using: gridCellRegistration, for: indexPath, item: manga)
-            } else {
-                return collectionView.dequeueConfiguredReusableCell(using: listCellRegistration, for: indexPath, item: manga)
+            switch item {
+            case .content(let manga):
+                if self?.layoutMode == .grid {
+                    return collectionView.dequeueConfiguredReusableCell(using: gridCellRegistration, for: indexPath, item: manga)
+                } else {
+                    return collectionView.dequeueConfiguredReusableCell(using: listCellRegistration, for: indexPath, item: manga)
+                }
+            case .loading:
+                return collectionView.dequeueConfiguredReusableCell(using: loadingRegistration, for: indexPath, item: ())
             }
         }
     }
@@ -198,7 +213,7 @@ class LibraryViewController<Item: MangaDisplayable>: UIViewController, UICollect
     }
 }
 
-class MangaDataSource<Item: MangaDisplayable>: UICollectionViewDiffableDataSource<LibraryViewController<Item>.Section, Item> {
+class MangaDataSource<T: MangaDisplayable>: UICollectionViewDiffableDataSource<LibraryViewController<T>.Section, LibraryViewController<T>.Item> {
     weak var headerDelegate: MangaBrowseControlsHeaderViewDelegate?
 
     override func collectionView(_ collectionView: UICollectionView, viewForSupplementaryElementOfKind kind: String, at indexPath: IndexPath) -> UICollectionReusableView {

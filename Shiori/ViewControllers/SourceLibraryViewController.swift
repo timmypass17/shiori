@@ -16,6 +16,8 @@ import UIKit
 
 class SourceLibraryViewController: LibraryViewController<MangaSummary> {
 
+    var mangas: [MangaSummary] = []
+
     private lazy var layoutMenuButton = UIBarButtonItem(
         image: UIImage(systemName: "ellipsis"),
         menu: createLayoutMenu()
@@ -65,25 +67,6 @@ class SourceLibraryViewController: LibraryViewController<MangaSummary> {
             navigationItem.rightBarButtonItem = layoutMenuButton
         }
     }
-
-//    func setupDataSource() {
-//        let gridCellRegistration = createCellRegistration(for: MangaGridCollectionViewCell.self)
-//        let listCellRegistration = createCellRegistration(for: MangaListCollectionViewCell.self)
-//
-//        dataSource = MangaDataSource(collectionView: collectionView) {
-//            [weak self] (collectionView: UICollectionView, indexPath: IndexPath, manga: Item) -> UICollectionViewCell? in
-//            // dequeueConfiguredReusableCell is modern cell registration (not available to tableview)
-//            // - no need for reuseidentifier, manual cell registration, manual casting
-//
-//            if self?.layoutMode == .grid {
-//                return collectionView.dequeueConfiguredReusableCell(using: gridCellRegistration, for: indexPath, item: manga)
-//            } else {
-//                return collectionView.dequeueConfiguredReusableCell(using: listCellRegistration, for: indexPath, item: manga)
-//            }
-//        }
-//
-////        dataSource.headerDelegate = self
-//    }
     
     private func createLayoutMenu() -> UIMenu {
         let gridAction = UIAction(
@@ -105,20 +88,6 @@ class SourceLibraryViewController: LibraryViewController<MangaSummary> {
 
         return UIMenu(title: "Display Mode", options: .singleSelection, children: [gridAction, listAction])
     }
-
-//    private func setupSearch() {
-//        searchController.searchResultsUpdater = self
-//        searchController.obscuresBackgroundDuringPresentation = false
-//        searchController.searchBar.placeholder = "Search..."
-//
-//        navigationItem.searchController = searchController
-//
-//        if #available(iOS 26.0, *) {
-//            navigationItem.preferredSearchBarPlacement = .integratedButton
-//        }
-//
-//        definesPresentationContext = true
-//    }
 
     override func searchBarSearchButtonClicked(_ searchBar: UISearchBar) {
         let searchText = searchBar.text?
@@ -149,7 +118,9 @@ class SourceLibraryViewController: LibraryViewController<MangaSummary> {
     }
 
     override func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-        guard let manga = dataSource.itemIdentifier(for: indexPath) else { return }
+        guard let item = dataSource.itemIdentifier(for: indexPath),
+              case let .content(manga) = item
+              else { return }
 
         let mangaDetailVC = MangaDetailViewController(suwayomiClient: suwayomiClient, mangaSummary: manga)
         navigationController?.pushViewController(mangaDetailVC, animated: true)
@@ -168,49 +139,6 @@ class SourceLibraryViewController: LibraryViewController<MangaSummary> {
 }
 
 extension SourceLibraryViewController {
-
-//    private func createLayout() -> UICollectionViewLayout {
-//        return UICollectionViewCompositionalLayout { [weak self] sectionIndex, layoutEnvironment in
-//            guard let self = self else { return nil }
-//
-//            switch self.layoutMode {
-//            case .grid:
-//                let itemSize = NSCollectionLayoutSize(
-//                    widthDimension: .fractionalWidth(0.33),
-//                    heightDimension: .fractionalHeight(1.0)
-//                )
-//                let item = NSCollectionLayoutItem(layoutSize: itemSize)
-//                item.contentInsets = NSDirectionalEdgeInsets(top: 5, leading: 5, bottom: 5, trailing: 5)
-//
-//                let groupSize = NSCollectionLayoutSize(
-//                    widthDimension: .fractionalWidth(1.0),
-//                    heightDimension: .fractionalWidth(0.45) // 2/3 ratio. notice we used fractionalWidth
-//                )
-//                let group = NSCollectionLayoutGroup.horizontal(layoutSize: groupSize, subitems: [item])
-//
-//                let section = NSCollectionLayoutSection(group: group)
-//
-//                let headerSize = NSCollectionLayoutSize(
-//                    widthDimension: .fractionalWidth(1.0),
-//                    heightDimension: .estimated(44)
-//                )
-//                let header = NSCollectionLayoutBoundarySupplementaryItem(
-//                    layoutSize: headerSize,
-//                    elementKind: UICollectionView.elementKindSectionHeader,
-//                    alignment: .top
-//                )
-//
-//                header.pinToVisibleBounds = true
-//                section.boundarySupplementaryItems = [header]
-//
-//                return section
-//
-//            case .list:
-//                let config = UICollectionLayoutListConfiguration(appearance: .plain)
-//                return NSCollectionLayoutSection.list(using: config, layoutEnvironment: layoutEnvironment)
-//            }
-//        }
-//    }
 
     private func toggleLayout(_ layoutMode: LayoutMode) {
         guard self.layoutMode != layoutMode else { return }
@@ -241,44 +169,33 @@ extension SourceLibraryViewController {
                 let response = try await suwayomiClient.fetchSourceManga(source: sourceType.id, type: type, query: query, page: page)
                 guard !Task.isCancelled else { return } // discard results from cancelled requests
 
-                appendMangas(response.mangas)
-                hasNextPage = response.hasNextPage
+                let newMangas = response.mangas
+                self.mangas.append(contentsOf: newMangas)
+                self.hasNextPage = response.hasNextPage
                 self.page = page + 1
+                applySnapshot(items: self.mangas, isLoadingMore: response.hasNextPage)
             } catch {
                 print("Error fetching manga: \(error)")
             }
         }
     }
 
-    func appendMangas(_ mangas: [MangaSummary]) {
-        var snapshot = dataSource.snapshot()
+    private func applySnapshot(items: [MangaSummary], isLoadingMore: Bool) {
+        let convertedItems = items.map { item in
+            Item.content(item)
+        }
 
-//        if !snapshot.sectionIdentifiers.contains(.main) {
-//            snapshot.appendSections([.main])
-//        }
-
-        snapshot.appendItems(mangas, toSection: .main)
-
-        dataSource.apply(snapshot, animatingDifferences: false)
+        var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
+        snapshot.appendSections([.main])
+        snapshot.appendItems(convertedItems)
+        if isLoadingMore {
+            print("timmy loading")
+            snapshot.appendItems([Item.loading])
+        }
+        dataSource.apply(snapshot, animatingDifferences: true)
     }
-}
 
-//class SourceLibraryDataSource: UICollectionViewDiffableDataSource<MangaListViewController<MangaSummary>.Section, MangaSummary> {
-//
-//    weak var headerDelegate: MangaBrowseControlsHeaderViewDelegate?
-//
-//    override func collectionView(_ collectionView: UICollectionView, viewForSupplementaryElementOfKind kind: String, at indexPath: IndexPath) -> UICollectionReusableView {
-//        let header = collectionView.dequeueReusableSupplementaryView(
-//            ofKind: kind,
-//            withReuseIdentifier: MangaBrowseControlsHeaderView.reuseIdentifier,
-//            for: indexPath
-//        ) as! MangaBrowseControlsHeaderView
-//
-//        header.delegate = headerDelegate
-////        header.titleLabel.text = "Section \(indexPath.section)"
-//        return header
-//    }
-//}
+}
 
 extension SourceLibraryViewController: MangaBrowseControlsHeaderViewDelegate {
     func mangaBrowseControlsHeaderView(_ sender: MangaBrowseControlsHeaderView, didSelectSourceMangaType mangaType: FetchSourceMangaType) {
@@ -293,7 +210,7 @@ extension SourceLibraryViewController: MangaBrowseControlsHeaderViewDelegate {
         self.hasNextPage = true
         self.query = query
 
-        var emptySnapshot = NSDiffableDataSourceSnapshot<LibraryViewController<MangaSummary>.Section, MangaSummary>()
+        var emptySnapshot = NSDiffableDataSourceSnapshot<LibraryViewController<MangaSummary>.Section, Item>()
         emptySnapshot.appendSections([.main])
         dataSource.apply(emptySnapshot, animatingDifferences: true)
 

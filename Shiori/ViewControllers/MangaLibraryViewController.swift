@@ -86,13 +86,18 @@ class MangaLibraryViewController: LibraryViewController<MangaSummary> {
 
         var snapshot = dataSource.snapshot()
         if manga.inLibrary {
-            snapshot.appendItems([manga])
+            snapshot.appendItems([.content(manga)])
         } else {
-            snapshot.deleteItems([manga])
+            snapshot.deleteItems([.content(manga)])
         }
 
         dataSource.apply(snapshot, animatingDifferences: false)
-        self.mangas = snapshot.itemIdentifiers
+        self.mangas = snapshot.itemIdentifiers.compactMap { item in
+            if case .content(let manga) = item {
+                return manga
+            }
+            return nil
+        }
 
     }
 
@@ -110,7 +115,7 @@ class MangaLibraryViewController: LibraryViewController<MangaSummary> {
             self.hasNextPage = true
         }
 
-        applySnapshot(items: [])
+        applySnapshot(items: [], isLoadingMore: false)
 
         getMangas(first: first, after: nil, condition: condition, filter: filter, order: order, showSpinner: true)
     }
@@ -139,12 +144,12 @@ class MangaLibraryViewController: LibraryViewController<MangaSummary> {
                     searchResults.append(contentsOf: newMangas)
                     self.hasNextPageSearch = response.mangas.pageInfo.hasNextPage
                     self.afterSearch = response.mangas.pageInfo.endCursor
-                    applySnapshot(items: searchResults)
+                    applySnapshot(items: searchResults, isLoadingMore: response.mangas.pageInfo.hasNextPage)
                 } else {
                     mangas.append(contentsOf: newMangas)
                     self.hasNextPage = response.mangas.pageInfo.hasNextPage
                     self.after = response.mangas.pageInfo.endCursor
-                    applySnapshot(items: mangas)
+                    applySnapshot(items: mangas, isLoadingMore: response.mangas.pageInfo.hasNextPage)
                 }
             } catch {
                 print("Error fetching manga: \(error)")
@@ -167,17 +172,24 @@ class MangaLibraryViewController: LibraryViewController<MangaSummary> {
 
         if isSearching {
             searchResults = []
-            applySnapshot(items: [])
+            applySnapshot(items: [], isLoadingMore: true)
         } else {
             searchResults = []
-            applySnapshot(items: mangas)
+            applySnapshot(items: mangas, isLoadingMore: true)
         }
     }
 
-    private func applySnapshot(items: [MangaSummary]) {
-        var snapshot = NSDiffableDataSourceSnapshot<Section, MangaSummary>()
+    private func applySnapshot(items: [MangaSummary], isLoadingMore: Bool) {
+        let convertedItems = items.map { item in
+            Item.content(item)
+        }
+
+        var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
         snapshot.appendSections([.main])
-        snapshot.appendItems(items)
+        snapshot.appendItems(convertedItems)
+        if isLoadingMore {
+            snapshot.appendItems([Item.loading])
+        }
         dataSource.apply(snapshot, animatingDifferences: true)
     }
 
@@ -196,12 +208,14 @@ class MangaLibraryViewController: LibraryViewController<MangaSummary> {
             )
         } else {
             searchResults = []
-            applySnapshot(items: mangas)
+            applySnapshot(items: mangas, isLoadingMore: true)
         }
     }
 
     override func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-        guard let manga = dataSource.itemIdentifier(for: indexPath) else { return }
+        guard let item = dataSource.itemIdentifier(for: indexPath),
+              case let .content(manga) = item
+              else { return }
 
         let mangaDetailVC = MangaDetailViewController(suwayomiClient: suwayomiClient, mangaSummary: manga)
         navigationController?.pushViewController(mangaDetailVC, animated: true)
