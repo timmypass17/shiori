@@ -12,7 +12,7 @@ enum LayoutMode {
     case list
 }
 
-class LibraryViewController<Item: MangaDisplayable>: UIViewController, UICollectionViewDelegate, UISearchBarDelegate {
+class LibraryViewController<Item: MangaDisplayable>: UIViewController, UICollectionViewDelegate, UISearchBarDelegate, UISearchResultsUpdating {
 
     lazy var collectionView: UICollectionView = {
         let collectionView = UICollectionView(frame: .zero, collectionViewLayout: createLayout(layoutMode: .grid, showsHeader: false))
@@ -169,7 +169,8 @@ class LibraryViewController<Item: MangaDisplayable>: UIViewController, UICollect
         searchController.searchBar.delegate = self
         searchController.obscuresBackgroundDuringPresentation = false
         searchController.searchBar.placeholder = "Search..."
-
+        searchController.searchResultsUpdater = self
+        
         navigationItem.searchController = searchController
 
         if #available(iOS 26.0, *) {
@@ -180,6 +181,10 @@ class LibraryViewController<Item: MangaDisplayable>: UIViewController, UICollect
     }
 
     // Swift pattern for creating abstract-like base class. We want to REQUIRE subclass to provide implementation
+    func updateSearchResults(for searchController: UISearchController) {
+        fatalError("Subclasses must override updateSearchResults")
+    }
+
     func searchBarSearchButtonClicked(_ searchBar: UISearchBar) {
         fatalError("Subclasses must override searchBarSearchButtonClicked")
     }

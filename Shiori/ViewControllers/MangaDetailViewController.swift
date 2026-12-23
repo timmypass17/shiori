@@ -310,6 +310,10 @@ extension MangaDetailViewController: UITableViewDelegate {
     }
 }
 
+extension Notification.Name {
+    static let updateLibrary = Notification.Name("updateLibrary")
+}
+
 extension MangaDetailViewController: MangaInfoHeaderViewDelegate {
     func mangaInfoHeaderView(_ headerView: MangaInfoHeaderView, didTapLibraryButton: Bool) {
         guard let manga else { return }
@@ -320,9 +324,14 @@ extension MangaDetailViewController: MangaInfoHeaderViewDelegate {
                     inLibrary: !manga.inLibrary
                 )
 
-                self.manga = updatedManga
+                self.manga?.inLibrary = updatedManga.inLibrary
 
                 mangaHeaderView.updateInLibraryButton(inLibrary: updatedManga.inLibrary)
+                NotificationCenter.default.post(
+                    name: .updateLibrary,
+                    object: self,
+                    userInfo: ["manga": updatedManga]
+                )
             } catch {
                 print("Failed to update manga: \(error)")
             }

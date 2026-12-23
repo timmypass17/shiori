@@ -155,6 +155,7 @@ enum MangaStatus: String, Decodable {
 }
 
 protocol MangaDisplayable: Hashable {
+    var id: Int { get }
     var title: String { get }
     var thumbnailUrl: String? { get }
     var unreadCount: Int { get }
@@ -170,7 +171,7 @@ nonisolated struct MangaType: Decodable, Hashable {
     let thumbnailUrl: String?
     let url: String
     let sourceId: String
-    let inLibrary: Bool
+    var inLibrary: Bool
     let lastFetchedAt: String? // "1796867765"
     let realUrl: String?
     let status: MangaStatus
@@ -270,8 +271,18 @@ nonisolated struct FetchChapterPagesPayload: Decodable {
     let chapter: ChapterType
 }
 
+// Simple matching (i.e. exact matching)
+nonisolated struct MangaConditionInput: Encodable {
+    let inLibrary: Bool
+}
+
+// Advanced matching (e.g. can use logical operators, more complex filtering)
 nonisolated struct MangaFilterInput: Encodable {
-    let inLibrary: BooleanFilterInput?
+    let title: StringFilterInput?
+}
+
+nonisolated struct StringFilterInput: Encodable {
+    let includesInsensitive: String?
 }
 
 nonisolated struct BooleanFilterInput: Encodable {
@@ -302,6 +313,7 @@ enum SortOrder: String, Encodable {
 nonisolated struct GetLibraryMangasVariables: Encodable {
     let first: Int
     let after: String?
+    let condition: MangaConditionInput?
     let filter: MangaFilterInput?
     let order: [MangaOrderInput]?
 }
@@ -322,6 +334,14 @@ nonisolated struct MangaSummary: Identifiable, Decodable, MangaDisplayable {
     let thumbnailUrl: String?
     let inLibrary: Bool
     let unreadCount: Int
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.id == rhs.id
+    }
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
+    }
 }
 
 nonisolated struct PageInfo: Decodable {
@@ -347,5 +367,5 @@ nonisolated struct UpdateMangaData: Decodable {
 }
 
 nonisolated struct UpdateMangaPayload: Decodable {
-    let manga: MangaType
+    let manga: MangaSummary
 }

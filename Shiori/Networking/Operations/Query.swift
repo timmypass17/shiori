@@ -76,10 +76,12 @@ enum Query {
     query GetLibraryMangas(
         $first: Int!
         $after: Cursor
+        $condition: MangaConditionInput
         $filter: MangaFilterInput
         $order: [MangaOrderInput!]
     ) {
         mangas(
+            condition: $condition
             filter: $filter
             first: $first
             after: $after

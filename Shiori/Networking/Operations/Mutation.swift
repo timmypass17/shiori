@@ -139,12 +139,12 @@ enum Mutation {
     mutation updateManga($input: UpdateMangaInput!) {
         updateManga(input: $input) {
             manga {
-                ...MangaFields
+                ...MangaSummaryFields
             }
         }
     }
     
-    \(GraphQLFragments.mangaFields)
+    \(GraphQLFragments.mangaSummaryFields)
     """
 }
 
@@ -179,6 +179,16 @@ enum GraphQLFragments {
             isRead
             sourceOrder
             lastPageRead
+        }
+        """
+
+    static let mangaSummaryFields = """
+        fragment MangaSummaryFields on MangaType {
+            id
+            title
+            thumbnailUrl
+            inLibrary
+            unreadCount
         }
         """
 }

@@ -15,8 +15,8 @@ protocol MangaRepository: AnyObject {
 
     // manga(id:) reads manga data already stored in Suwayomi
     // fetchMangaAndChapters asks Suwayomi to refresh data from the manga's source extension (if flag is true)
-    func getMangas(first: Int, after: String?, filter: MangaFilterInput?, order: [MangaOrderInput]?) async throws -> GetLibraryMangasData
-    func updateManga(id: Int, inLibrary: Bool) async throws -> MangaType
+    func getMangas(first: Int, after: String?, condition: MangaConditionInput?, filter: MangaFilterInput?, order: [MangaOrderInput]?) async throws -> GetLibraryMangasData
+    func updateManga(id: Int, inLibrary: Bool) async throws -> MangaSummary
 }
 
 class SuwayomiMangaRepository: MangaRepository {
@@ -58,17 +58,17 @@ class SuwayomiMangaRepository: MangaRepository {
         return response.manga
     }
 
-    func getMangas(first: Int, after: String?, filter: MangaFilterInput?, order: [MangaOrderInput]?) async throws -> GetLibraryMangasData {
+    func getMangas(first: Int, after: String?, condition: MangaConditionInput?, filter: MangaFilterInput?, order: [MangaOrderInput]?) async throws -> GetLibraryMangasData {
         let response = try await client.send(
             query: Query.mangas,
-            variables: GetLibraryMangasVariables(first: first, after: after, filter: filter, order: order),
+            variables: GetLibraryMangasVariables(first: first, after: after, condition: condition, filter: filter, order: order),
             as: GetLibraryMangasData.self
         )
 
         return response
     }
 
-    func updateManga(id: Int, inLibrary: Bool) async throws -> MangaType {
+    func updateManga(id: Int, inLibrary: Bool) async throws -> MangaSummary {
         let response = try await client.send(
             query: Mutation.updateManga,
             variables: UpdateMangaVariables(input: .init(id: id, patch: .init(inLibrary: inLibrary))),
